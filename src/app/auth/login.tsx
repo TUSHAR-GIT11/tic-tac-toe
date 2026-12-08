@@ -1,14 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Dimensions,
   ImageBackground,
-  KeyboardAvoidingView,
-  Keyboard,
-  Platform,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -16,6 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { signIn } from '@/services/api/auth-client';
+import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
 
 function AnimatedMark({ mark, delay }: { mark: string; delay: number }) {
   const [movement] = useState(() => new Animated.Value(0));
@@ -132,6 +128,7 @@ function WoodenBoard() {
 }
 
 export default function LoginScreen() {
+  const submitRef = useRef<ComponentRef<typeof View>>(null);
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -140,34 +137,6 @@ export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const isSubmitting = useRef(false);
-
-  useEffect(() => {
-    if (!__DEV__) {
-      return;
-    }
-
-    const showSubscription = Keyboard.addListener(
-      'keyboardDidShow',
-      ({ endCoordinates }) => {
-        console.log('[Login scroll] keyboard shown', {
-          keyboardHeight: endCoordinates.height,
-          windowHeight: Dimensions.get('window').height,
-          screenHeight: Dimensions.get('screen').height,
-        });
-      }
-    );
-    const hideSubscription = Keyboard.addListener('keyboardDidHide', () => {
-      console.log('[Login scroll] keyboard hidden', {
-        windowHeight: Dimensions.get('window').height,
-        screenHeight: Dimensions.get('screen').height,
-      });
-    });
-
-    return () => {
-      showSubscription.remove();
-      hideSubscription.remove();
-    };
-  }, []);
 
   const handleContinue = () => {
     setErrorMessage(null);
@@ -227,49 +196,11 @@ export default function LoginScreen() {
           className="flex-1"
           style={{ backgroundColor: 'rgba(37, 18, 8, 0.28)' }}
         >
-          <KeyboardAvoidingView
-            className="flex-1"
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            onLayout={({ nativeEvent }) => {
-              if (__DEV__) {
-                console.log('[Login scroll] keyboard avoiding viewport', {
-                  height: nativeEvent.layout.height,
-                });
-              }
-            }}
+          <KeyboardScrollView
+            revealRef={submitRef}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 24 }}
           >
-            <ScrollView
-              className="flex-1"
-              keyboardDismissMode="none"
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 24 }}
-              onLayout={({ nativeEvent }) => {
-                if (__DEV__) {
-                  console.log('[Login scroll] scroll viewport', {
-                    height: nativeEvent.layout.height,
-                  });
-                }
-              }}
-              onContentSizeChange={(_, height) => {
-                if (__DEV__) {
-                  console.log('[Login scroll] content height', height);
-                }
-              }}
-              onScrollBeginDrag={() => {
-                if (__DEV__) {
-                  console.log('[Login scroll] drag received');
-                }
-              }}
-              onScrollEndDrag={({ nativeEvent }) => {
-                if (__DEV__) {
-                  console.log(
-                    '[Login scroll] drag ended at',
-                    nativeEvent.contentOffset.y
-                  );
-                }
-              }}
-            >
           <View className="relative w-full px-5 pb-7 pt-5">
 
           <View className="w-full max-w-md self-center">
@@ -452,6 +383,7 @@ export default function LoginScreen() {
               )}
 
               <Pressable
+                ref={submitRef}
                 onPress={() => {
                   if (isPasswordStep) {
                     void handleLogin();
@@ -490,8 +422,7 @@ export default function LoginScreen() {
             </View>
           </View>
           </View>
-          </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardScrollView>
         </View>
       </ImageBackground>
     </SafeAreaView>
