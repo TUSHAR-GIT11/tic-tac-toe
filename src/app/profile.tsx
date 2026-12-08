@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  ImageBackground,
   Pressable,
   ScrollView,
   Text,
@@ -9,34 +10,243 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link, useRouter } from 'expo-router';
-import { supabase } from '@/services/supabase/client';
+import { useRouter } from 'expo-router';
+import {
+  ChevronRight,
+  History,
+  LogOut,
+  Mail,
+  Pencil,
+  Trophy,
+} from 'lucide-react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { BackButton } from '@/components/ui/back-button';
+import {
+  getCurrentUserGameStats,
+  type GameStats,
+} from '@/services/game/game-stats-service';
+import {
+  getGameHistory,
+  type MatchResult,
+} from '@/services/game/game-history-service';
+import {
+  getCurrentUser,
+  signOut,
+  updateCurrentUsername,
+} from '@/services/api/auth-client';
 
 type ProfileDetails = {
   username: string | null;
   email: string | null;
 };
 
-type ProfileDetailRowProps = {
+type StatLegendRowProps = {
+  value: number | null;
   label: string;
-  value: string;
-  icon: string;
+  isLoading: boolean;
+  color: string;
 };
 
-function ProfileDetailRow({ label, value, icon }: ProfileDetailRowProps) {
+function StatLegendRow({
+  value,
+  label,
+  isLoading,
+  color,
+}: StatLegendRowProps) {
   return (
-    <View className="flex-row items-center py-4">
-      <View className="mr-3 h-10 w-10 items-center justify-center rounded-2xl bg-[#F0ECFF]">
-        <Text className="text-base font-extrabold text-[#5638C8]">{icon}</Text>
+    <View className="flex-row items-center py-1">
+      <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
+      <Text className="ml-2.5 flex-1 text-[12px] font-semibold text-[#FFF1CE]">
+        {label}
+      </Text>
+      {isLoading ? (
+        <ActivityIndicator size="small" color={color} />
+      ) : (
+        <Text className="min-w-[24px] text-right text-[19px] font-black" style={{ color }}>
+          {value ?? '—'}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+function WinRateDonut({
+  games,
+  wins,
+  draws,
+  losses,
+  winRate,
+  isLoading,
+}: {
+  games: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  winRate: number | null;
+  isLoading: boolean;
+}) {
+  const radius = 37;
+  const circumference = 2 * Math.PI * radius;
+  const segments = [
+    { key: 'wins', value: wins, color: '#A6B77A' },
+    { key: 'draws', value: draws, color: '#E3C47C' },
+    { key: 'losses', value: losses, color: '#C77864' },
+  ];
+  let dashOffset = 0;
+
+  return (
+    <View className="h-[112px] w-[112px] items-center justify-center">
+      <Svg width={112} height={112} viewBox="0 0 100 100">
+        <Circle
+          cx="50"
+          cy="50"
+          r={radius}
+          fill="none"
+          stroke="#4A2A18"
+          strokeWidth="9"
+        />
+        {games > 0 &&
+          segments.map((segment) => {
+            const segmentLength = (segment.value / games) * circumference;
+            const currentOffset = dashOffset;
+            dashOffset += segmentLength;
+
+            if (segment.value <= 0) {
+              return null;
+            }
+
+            return (
+              <Circle
+                key={segment.key}
+                cx="50"
+                cy="50"
+                r={radius}
+                fill="none"
+                stroke={segment.color}
+                strokeWidth="9"
+                strokeDasharray={`${segmentLength} ${circumference}`}
+                strokeDashoffset={-currentOffset}
+                transform="rotate(-90 50 50)"
+              />
+            );
+          })}
+      </Svg>
+      <View className="absolute items-center">
+        <Text className="text-[22px] font-black leading-6 text-[#FFF1CE]">
+          {isLoading || winRate === null ? '—' : `${winRate}%`}
+        </Text>
+        <Text className="mt-0.5 text-[8px] font-extrabold uppercase tracking-[1.4px] text-[#DEC49A]">
+          Win rate
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function RecentForm({
+  results,
+  isLoading,
+}: {
+  results: MatchResult[];
+  isLoading: boolean;
+}) {
+  const resultStyles: Record<
+    MatchResult,
+    { letter: string; background: string; foreground: string }
+  > = {
+    win: { letter: 'W', background: '#A6B77A', foreground: '#304220' },
+    draw: { letter: 'D', background: '#E3C47C', foreground: '#563919' },
+    loss: { letter: 'L', background: '#C77864', foreground: '#4C2018' },
+  };
+
+  return (
+    <View className="mt-3 flex-row items-center justify-between border-t border-[#C98A55]/50 pt-3">
+      <Text className="text-[10px] font-semibold text-[#DEC49A]">
+        Recent form
+      </Text>
+      <View className="flex-row">
+        {Array.from({ length: 5 }, (_, index) => {
+          const result = results[index];
+          const style = result ? resultStyles[result] : null;
+
+          return (
+            <View
+              key={index}
+              className={`ml-1.5 h-[27px] w-[27px] items-center justify-center rounded-[9px] ${
+                style
+                  ? ''
+                  : 'border border-[#C98A55]/60 bg-[#5A341D]'
+              }`}
+              style={
+                style
+                  ? { backgroundColor: style.background }
+                  : undefined
+              }
+            >
+              <Text
+                className="text-[11px] font-black"
+                style={{
+                  color: style?.foreground ?? '#DEC49A',
+                }}
+              >
+                {isLoading ? '·' : style?.letter ?? '—'}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+type ProfileActionRowProps = {
+  label: string;
+  detail: string;
+  icon: ReactNode;
+  onPress: () => void;
+};
+
+function ProfileActionRow({
+  label,
+  detail,
+  icon,
+  onPress,
+}: ProfileActionRowProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="mb-2 flex-row items-center rounded-[18px] border border-[#C79A61]/70 bg-[#F3DEB2] px-3.5 py-3 active:bg-[#E5C58D]"
+    >
+      <View className="mr-3.5 h-11 w-11 items-center justify-center rounded-[14px] border border-[#C79A61]/70 bg-[#FFF7DF]">
+        {icon}
       </View>
       <View className="flex-1">
-        <Text className="text-xs font-semibold tracking-wide text-[#77748F]">
-          {label}
-        </Text>
-        <Text className="mt-1 text-[15px] font-bold text-[#211D3D]">
-          {value}
+        <Text className="text-[14px] font-extrabold text-[#412718]">{label}</Text>
+        <Text className="mt-0.5 text-[11px] font-medium text-[#8B6A49]">
+          {detail}
         </Text>
       </View>
+      <ChevronRight size={19} color="#8B5030" strokeWidth={2.2} />
+    </Pressable>
+  );
+}
+
+function SectionTitle({
+  title,
+  detail,
+}: {
+  title: string;
+  detail?: string;
+}) {
+  return (
+    <View className="mb-3 mt-6 flex-row items-end justify-between">
+      <Text className="text-[17px] font-black text-[#FFF1CE]">{title}</Text>
+      {detail && (
+        <Text className="text-[11px] font-semibold text-[#DEC49A]">
+          {detail}
+        </Text>
+      )}
     </View>
   );
 }
@@ -44,9 +254,18 @@ function ProfileDetailRow({ label, value, icon }: ProfileDetailRowProps) {
 export default function ProfileScreen() {
   const router = useRouter();
   const [profile, setProfile] = useState<ProfileDetails | null>(null);
+  const [gameStats, setGameStats] = useState<GameStats | null>(null);
+  const [recentResults, setRecentResults] = useState<MatchResult[]>([]);
+  const [profileDataRefreshKey, setProfileDataRefreshKey] = useState(0);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [usernameDraft, setUsernameDraft] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [isRecentLoading, setIsRecentLoading] = useState(true);
+  const [statsErrorMessage, setStatsErrorMessage] = useState<string | null>(null);
+  const [recentErrorMessage, setRecentErrorMessage] = useState<string | null>(
+    null
+  );
   const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [isSavingUsername, setIsSavingUsername] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -55,52 +274,80 @@ export default function ProfileScreen() {
   useEffect(() => {
     let isMounted = true;
 
+    getCurrentUserGameStats()
+      .then((stats) => {
+        if (isMounted) {
+          setGameStats(stats);
+          setStatsErrorMessage(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isMounted) {
+          setStatsErrorMessage(
+            error instanceof Error
+              ? error.message
+              : 'Unable to load game statistics. Please try again.'
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsStatsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [profileDataRefreshKey]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    getGameHistory()
+      .then((matches) => {
+        if (isMounted) {
+          setRecentResults(matches.slice(0, 5).map((match) => match.result));
+          setRecentErrorMessage(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (isMounted) {
+          setRecentErrorMessage(
+            error instanceof Error
+              ? error.message
+              : 'Unable to load your recent results. Please try again.'
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsRecentLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [profileDataRefreshKey]);
+
+  useEffect(() => {
+    let isMounted = true;
+
     const loadProfile = async () => {
       try {
-        const { data, error } = await supabase.auth.getUser();
+        const user = await getCurrentUser();
 
         if (!isMounted) {
           return;
         }
 
-        if (error) {
-          setErrorMessage(error.message);
-          return;
-        }
-
-        if (!data.user) {
-          setErrorMessage('No signed-in user was found. Please log in.');
-          return;
-        }
-
-        setProfile({ username: null, email: data.user.email ?? null });
-        setProfileUserId(data.user.id);
-
-        const { data: profileData, error: profileError } = await supabase
-          .from('profiles')
-          .select('username')
-          .eq('id', data.user.id)
-          .single();
-
-        if (!isMounted) {
-          return;
-        }
-
-        if (profileError) {
-          setErrorMessage(profileError.message);
-          return;
-        }
-
-        const username =
-          typeof profileData.username === 'string' &&
-          profileData.username.trim()
-            ? profileData.username.trim()
-            : null;
         setProfile({
-          username,
-          email: data.user.email ?? null,
+          username: user.username || null,
+          email: user.email || null,
         });
-        setUsernameDraft(username ?? '');
+        setProfileUserId(user.id);
+        setUsernameDraft(user.username || '');
       } catch (error) {
         if (isMounted) {
           setErrorMessage(
@@ -123,9 +370,16 @@ export default function ProfileScreen() {
     };
   }, []);
 
+  const retryProfileData = () => {
+    setIsStatsLoading(true);
+    setIsRecentLoading(true);
+    setStatsErrorMessage(null);
+    setRecentErrorMessage(null);
+    setProfileDataRefreshKey((key) => key + 1);
+  };
+
   const handleSaveUsername = async () => {
     const username = usernameDraft.trim();
-
     setErrorMessage(null);
 
     if (!username) {
@@ -141,22 +395,18 @@ export default function ProfileScreen() {
     setIsSavingUsername(true);
 
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ username })
-        .eq('id', profileUserId)
-        .select('username')
-        .single();
-
-      if (error) {
-        setErrorMessage(error.message);
-        return;
-      }
+      const updatedUser = await updateCurrentUsername(username);
 
       setProfile((currentProfile) =>
-        currentProfile ? { ...currentProfile, username } : currentProfile
+        currentProfile
+          ? {
+              ...currentProfile,
+              username: updatedUser.username,
+              email: updatedUser.email,
+            }
+          : currentProfile
       );
-      setUsernameDraft(username);
+      setUsernameDraft(updatedUser.username);
       setIsEditingUsername(false);
     } catch (error) {
       setErrorMessage(
@@ -184,13 +434,7 @@ export default function ProfileScreen() {
     setIsSigningOut(true);
 
     try {
-      const { error } = await supabase.auth.signOut();
-
-      if (error) {
-        setErrorMessage(error.message);
-        return;
-      }
-
+      await signOut();
       router.replace('/auth/login');
     } catch (error) {
       setErrorMessage(
@@ -220,133 +464,137 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const avatarInitials = (profile?.username?.trim() ||
+    profile?.email?.split('@')[0] ||
+    'XO')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('');
+  const winRate =
+    gameStats && gameStats.games > 0
+      ? Math.round((gameStats.wins / gameStats.games) * 100)
+      : null;
+
   return (
-    <SafeAreaView className="flex-1 bg-[#F1EEFF]" edges={['top', 'bottom']}>
-      <ScrollView
-        className="flex-1"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
+    <SafeAreaView className="flex-1 bg-[#4A2C1C]" edges={['top', 'bottom']}>
+      <ImageBackground
+        source={require('../../assets/images/login-wood-background.jpg')}
+        resizeMode="cover"
+        style={{ flex: 1 }}
       >
-        <View className="relative w-full max-w-xl flex-1 self-center overflow-hidden px-6 py-6">
-          <View className="absolute -right-20 -top-16 h-56 w-56 rounded-full bg-white/50" />
-          <View className="absolute -bottom-16 -left-20 h-52 w-52 rounded-full bg-[#DED6FF]/60" />
+        <View
+          className="relative flex-1 overflow-hidden"
+          style={{ backgroundColor: 'rgba(37, 18, 8, 0.36)' }}
+        >
+          <View className="absolute -right-24 -top-20 h-64 w-64 rounded-full border-[35px] border-[#C98A55]/25" />
+          <View className="absolute -bottom-28 -left-24 h-64 w-64 rounded-full border-[35px] border-[#8B5030]/25" />
 
-          <View className="mb-7 flex-row items-center justify-between">
-            <View>
-              <Text className="text-xs font-extrabold uppercase tracking-[2px] text-[#6546CE]">
-                XO ARENA
-              </Text>
-              <Text className="mt-1 text-[30px] font-black tracking-tight text-[#17152E]">
-                My profile
-              </Text>
-            </View>
-            <Link href="/home" asChild>
-              <Pressable
-                accessibilityRole="button"
-                className="rounded-full border border-white bg-white/90 px-4 py-2.5 shadow-sm shadow-violet-200"
-              >
-                <Text className="text-sm font-bold text-[#5638C8]">
-                  Home
-                </Text>
-              </Pressable>
-            </Link>
+          <View className="mt-5 h-14 flex-row items-center px-4">
+            <BackButton
+              onPress={() => router.back()}
+              accessibilityLabel="Go back"
+            />
+            <Text className="flex-1 text-center text-[17px] font-extrabold text-[#FFF1CE]">
+              My profile
+            </Text>
+            <View className="h-12 w-12" />
           </View>
 
-          <View className="mb-5 items-center rounded-[30px] border border-white bg-white px-6 py-7 shadow-xl shadow-violet-200/70">
-            <View className="mb-4 h-[92px] w-[92px] items-center justify-center rounded-full border-[5px] border-[#EEE9FF] bg-[#5638C8] shadow-lg shadow-violet-300">
-              <Text className="text-3xl font-black text-white">
-                {profile?.username?.charAt(0).toUpperCase() || 'XO'}
-              </Text>
-            </View>
-            <View className="mb-3 rounded-full bg-[#F1EEFF] px-3 py-1">
-              <Text className="text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#6546CE]">
-                XO Arena player
-              </Text>
-            </View>
-            {isLoading ? (
+          <ScrollView
+            style={{ flex: 1 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              flexGrow: 1,
+              paddingHorizontal: 18,
+              paddingTop: 16,
+              paddingBottom: 28,
+            }}
+          >
+            <View
+              key="profile-header"
+              className="relative mb-2 overflow-hidden rounded-[28px] border-2 border-[#C98A55] bg-[#704027] px-4 pb-5 pt-4 shadow-xl shadow-[#2A160D]"
+            >
+              <View className="absolute -right-8 -top-12 h-36 w-36 rounded-full border-[20px] border-[#C98A55]/20" />
               <View className="flex-row items-center">
-                <ActivityIndicator size="small" color="#6546CE" />
-                <Text className="ml-3 text-sm font-medium text-[#77748F]">
-                  Loading your profile...
-                </Text>
-              </View>
-            ) : (
-              <>
-                <Text className="text-[23px] font-black tracking-tight text-[#17152E]">
-                  {profile?.username ?? 'Username not set'}
-                </Text>
-                <Text className="mt-1.5 text-sm font-medium text-[#77748F]">
-                  {profile?.email ?? 'Email not available'}
-                </Text>
-              </>
-            )}
-          </View>
-
-          {errorMessage && (
-            <View className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3">
-              <Text className="text-sm leading-5 text-rose-700">
-                {errorMessage}
-              </Text>
-            </View>
-          )}
-
-          <View className="mb-6 rounded-[28px] border border-white bg-white px-5 py-2 shadow-lg shadow-violet-200/60">
-            <View className="flex-row items-center justify-between border-b border-[#F0EDFA] pb-3 pt-4">
-              <Text className="text-lg font-extrabold text-[#211D3D]">
-                Profile details
-              </Text>
-              {!isEditingUsername && (
+                <View className="h-[78px] w-[78px] items-center justify-center rounded-full border-[3px] border-[#FFE2A3] bg-[#9B5C32] shadow-lg shadow-[#2A160D]">
+                  {isLoading ? (
+                    <ActivityIndicator size="small" color="#FFF1CE" />
+                  ) : (
+                    <Text className="text-[25px] font-black text-[#FFF7DF]">
+                      {avatarInitials}
+                    </Text>
+                  )}
+                  <View className="absolute -bottom-1 -right-1 h-7 w-7 items-center justify-center rounded-full border-2 border-[#704027] bg-[#E3C47C]">
+                    <Trophy size={13} color="#704027" strokeWidth={2.4} />
+                  </View>
+                </View>
+                <View className="ml-4 flex-1">
+                  <Text className="text-[10px] font-extrabold uppercase tracking-[1.7px] text-[#FFE2A3]">
+                    Welcome back
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    className="mt-1 text-[21px] font-black text-[#FFF1CE]"
+                  >
+                    {isLoading
+                      ? 'Loading profile'
+                      : profile?.username ?? 'Choose a display name'}
+                  </Text>
+                  <View className="mt-1.5 flex-row items-center">
+                    <Mail size={13} color="#DEC49A" strokeWidth={2} />
+                    <Text
+                      numberOfLines={1}
+                      className="ml-1.5 flex-1 text-[11px] font-medium text-[#DEC49A]"
+                    >
+                      {profile?.email ?? 'Email not available'}
+                    </Text>
+                  </View>
+                </View>
                 <Pressable
                   onPress={() => {
                     setUsernameDraft(profile?.username ?? '');
                     setErrorMessage(null);
                     setIsEditingUsername(true);
                   }}
-                  disabled={!profile || isLoading}
                   accessibilityRole="button"
-                  accessibilityLabel="Edit username"
-                  className="rounded-full bg-[#F5F2FF] px-3 py-1.5 active:bg-[#EDE7FF]"
+                  accessibilityLabel="Edit profile name"
+                  disabled={!profile || isLoading || isSavingUsername}
+                  className="ml-2 h-10 w-10 items-center justify-center rounded-full border border-[#C98A55] bg-[#704027] active:bg-[#8B5030]"
                 >
-                  <Text className="text-xs font-bold text-[#6546CE]">
-                    Edit
-                  </Text>
+                  <Pencil size={16} color="#FFE2A3" strokeWidth={2.2} />
                 </Pressable>
-              )}
+              </View>
             </View>
-            {isEditingUsername ? (
-              <View className="py-4">
-                <View className="flex-row items-center">
-                  <View className="mr-3 h-10 w-10 items-center justify-center rounded-2xl bg-[#F0ECFF]">
-                    <Text className="text-base font-extrabold text-[#5638C8]">
-                      U
-                    </Text>
-                  </View>
-                  <View className="flex-1">
-                    <Text className="mb-1 text-xs font-semibold tracking-wide text-[#77748F]">
-                      USERNAME
-                    </Text>
-                    <TextInput
-                      value={usernameDraft}
-                      onChangeText={setUsernameDraft}
-                      placeholder="Enter a username"
-                      placeholderTextColor="#9A97AD"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      editable={!isSavingUsername}
-                      accessibilityLabel="Username"
-                      className="rounded-xl border border-[#E6DFFF] bg-[#FAF9FF] px-3 py-2 text-[15px] font-bold text-[#211D3D]"
-                    />
-                  </View>
-                </View>
-                <View className="mt-4 flex-row justify-end">
+
+            {isEditingUsername && (
+              <View
+                key="username-editor"
+                className="mb-5 rounded-[20px] border border-[#C79A61] bg-[#F3DEB2] p-4"
+              >
+                <Text className="text-[10px] font-extrabold uppercase tracking-[1.2px] text-[#704827]">
+                  Display name
+                </Text>
+                <TextInput
+                  value={usernameDraft}
+                  onChangeText={setUsernameDraft}
+                  placeholder="Enter a username"
+                  placeholderTextColor="#A78A67"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  editable={!isSavingUsername}
+                  accessibilityLabel="Username"
+                  className="mt-2 rounded-[13px] border border-[#C79A61] bg-[#FFF7DF] px-3.5 py-3 text-[14px] font-bold text-[#412718]"
+                />
+                <View className="mt-3 flex-row justify-end">
                   <Pressable
                     onPress={cancelUsernameEdit}
                     disabled={isSavingUsername}
                     accessibilityRole="button"
-                    className="mr-2 rounded-full px-4 py-2.5 active:bg-[#F5F2FF]"
+                    className="mr-2 rounded-full px-4 py-2.5"
                   >
-                    <Text className="text-sm font-bold text-[#77748F]">
+                    <Text className="text-[13px] font-bold text-[#8B6A49]">
                       Cancel
                     </Text>
                   </Pressable>
@@ -356,61 +604,151 @@ export default function ProfileScreen() {
                     }}
                     disabled={isSavingUsername}
                     accessibilityRole="button"
-                    accessibilityState={{ disabled: isSavingUsername }}
-                    className={`min-w-[94px] flex-row items-center justify-center rounded-full bg-[#5638C8] px-4 py-2.5 active:bg-[#452DAA] ${
-                      isSavingUsername ? 'opacity-60' : ''
-                    }`}
+                    className="min-w-[94px] flex-row items-center justify-center rounded-full bg-[#704027] px-4 py-2.5"
+                    style={{ opacity: isSavingUsername ? 0.6 : 1 }}
                   >
                     {isSavingUsername && (
                       <ActivityIndicator
                         size="small"
-                        color="#FFFFFF"
+                        color="#FFF7DF"
                         className="mr-2"
                       />
                     )}
-                    <Text className="text-sm font-bold text-white">
+                    <Text className="text-[13px] font-bold text-[#FFF7DF]">
                       {isSavingUsername ? 'Saving' : 'Save'}
                     </Text>
                   </Pressable>
                 </View>
               </View>
-            ) : (
-              <ProfileDetailRow
-                label="USERNAME"
-                value={profile?.username ?? 'Username not set'}
-                icon="U"
-              />
             )}
-            <View className="h-px bg-[#F0EDFA]" />
-            <ProfileDetailRow
-              label="EMAIL ADDRESS"
-              value={profile?.email ?? 'Email not available'}
-              icon="@"
-            />
-          </View>
 
-          <Pressable
-            onPress={confirmLogout}
-            disabled={isSigningOut}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: isSigningOut }}
-            className={`h-14 flex-row items-center justify-center rounded-2xl border border-rose-200 bg-white shadow-md shadow-rose-100 active:bg-rose-50 ${
-              isSigningOut ? 'opacity-60' : ''
-            }`}
-          >
-            {isSigningOut && (
-              <ActivityIndicator
-                size="small"
-                color="#E05268"
-                className="mr-2"
-              />
+            {errorMessage && (
+              <View
+                key="profile-error"
+                className="mb-3 rounded-[16px] border border-[#D49A7C] bg-[#F3D2C0] px-4 py-3"
+              >
+                <Text className="text-[13px] leading-5 text-[#8A2F24]">
+                  {errorMessage}
+                </Text>
+              </View>
             )}
-            <Text className="text-base font-extrabold text-[#D84259]">
-              {isSigningOut ? 'Logging out...' : 'Log out'}
-            </Text>
-          </Pressable>
+
+            <SectionTitle
+              key="match-record-title"
+              title="Match record"
+              detail={
+                isStatsLoading
+                  ? 'Loading stats'
+                  : gameStats
+                    ? `${gameStats.games} games played`
+                    : 'Stats unavailable'
+              }
+            />
+            <View
+              key="match-record-stats"
+              className="overflow-hidden rounded-[25px] border border-[#C98A55] bg-[#5A341D] px-4 py-4 shadow-xl shadow-[#2A160D]"
+            >
+              <View className="flex-row items-center">
+                <WinRateDonut
+                  games={gameStats?.games ?? 0}
+                  wins={gameStats?.wins ?? 0}
+                  draws={gameStats?.draws ?? 0}
+                  losses={gameStats?.losses ?? 0}
+                  winRate={winRate}
+                  isLoading={isStatsLoading}
+                />
+                <View className="ml-4 flex-1">
+                  <StatLegendRow
+                    value={gameStats?.wins ?? null}
+                    label="Wins"
+                    isLoading={isStatsLoading}
+                    color="#A6B77A"
+                  />
+                  <StatLegendRow
+                    value={gameStats?.draws ?? null}
+                    label="Draws"
+                    isLoading={isStatsLoading}
+                    color="#E3C47C"
+                  />
+                  <StatLegendRow
+                    value={gameStats?.losses ?? null}
+                    label="Losses"
+                    isLoading={isStatsLoading}
+                    color="#C77864"
+                  />
+                </View>
+              </View>
+              <RecentForm
+                results={recentResults}
+                isLoading={isRecentLoading}
+              />
+              {recentErrorMessage && (
+                <View className="mt-2 flex-row items-center justify-between">
+                  <Text className="flex-1 text-[10px] font-medium text-[#F3D2C0]">
+                    Recent form could not be loaded.
+                  </Text>
+                  <Pressable
+                    onPress={retryProfileData}
+                    accessibilityRole="button"
+                    className="ml-2"
+                  >
+                    <Text className="text-[10px] font-extrabold text-[#FFE2A3]">
+                      Retry
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </View>
+
+            {statsErrorMessage && (
+              <View
+                key="stats-error"
+                className="mt-3 rounded-[16px] border border-[#D49A7C] bg-[#F3D2C0] px-4 py-3"
+              >
+                <Text className="text-[13px] leading-5 text-[#8A2F24]">
+                  {statsErrorMessage}
+                </Text>
+                <Pressable
+                  onPress={retryProfileData}
+                  accessibilityRole="button"
+                  className="mt-2 self-start"
+                >
+                  <Text className="text-[13px] font-bold text-[#8A2F24]">
+                    Retry profile stats
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+
+            <SectionTitle key="activity-title" title="Your activity" />
+            <ProfileActionRow
+              key="game-history-action"
+              label="Game history"
+              detail="Review your recent matches"
+              icon={<History size={19} color="#704827" strokeWidth={2} />}
+              onPress={() => router.push('/history')}
+            />
+
+            <Pressable
+              key="sign-out-action"
+              onPress={confirmLogout}
+              disabled={isSigningOut}
+              accessibilityRole="button"
+              className="mt-auto flex-row items-center justify-center rounded-[18px] border border-[#B77A65] bg-[#4A2A18] px-4 py-3.5 active:bg-[#704027]"
+              style={{ opacity: isSigningOut ? 0.6 : 1 }}
+            >
+              {isSigningOut ? (
+                <ActivityIndicator size="small" color="#F3D2C0" />
+              ) : (
+                <LogOut size={18} color="#F3D2C0" strokeWidth={2.2} />
+              )}
+              <Text className="ml-2 text-[14px] font-extrabold text-[#F3D2C0]">
+                {isSigningOut ? 'Signing out...' : 'Sign out'}
+              </Text>
+            </Pressable>
+          </ScrollView>
         </View>
-      </ScrollView>
+      </ImageBackground>
     </SafeAreaView>
   );
 }

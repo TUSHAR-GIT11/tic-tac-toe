@@ -1,41 +1,93 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  Animated,
+  ImageBackground,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { supabase } from '@/services/supabase/client';
+import { ModeCardShine } from '@/components/ui/mode-card-shine';
+import { getCurrentUser } from '@/services/api/auth-client';
+
+function ModeArrow({ color }: { color: string }) {
+  return (
+    <View className="ml-2 h-7 w-7 items-center justify-center">
+      <View
+        className="absolute left-1 h-[4px] w-[15px] rounded-full"
+        style={{ backgroundColor: color }}
+      />
+      <View
+        className="absolute right-1 top-[8px] h-[4px] w-[12px] rotate-45 rounded-full"
+        style={{ backgroundColor: color }}
+      />
+      <View
+        className="absolute bottom-[8px] right-1 h-[4px] w-[12px] -rotate-45 rounded-full"
+        style={{ backgroundColor: color }}
+      />
+    </View>
+  );
+}
 
 export default function HomeDashboardScreen() {
   const router = useRouter();
   const [greetingName, setGreetingName] = useState<string | null>(null);
   const [greetingError, setGreetingError] = useState<string | null>(null);
+  const [heroFloat] = useState(() => new Animated.Value(0));
+  const [modeEntrances] = useState(() => ({
+    local: new Animated.Value(0),
+    ai: new Animated.Value(0),
+    online: new Animated.Value(0),
+  }));
+  useEffect(() => {
+    const heroAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(heroFloat, {
+          toValue: 1,
+          duration: 1400,
+          useNativeDriver: true,
+        }),
+        Animated.timing(heroFloat, {
+          toValue: 0,
+          duration: 1400,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    const entranceAnimation = Animated.stagger(
+      120,
+      Object.values(modeEntrances).map((animation) =>
+        Animated.spring(animation, {
+          toValue: 1,
+          damping: 16,
+          stiffness: 120,
+          useNativeDriver: true,
+        })
+      )
+    );
+    heroAnimation.start();
+    entranceAnimation.start();
+    return () => {
+      heroAnimation.stop();
+      entranceAnimation.stop();
+    };
+  }, [heroFloat, modeEntrances]);
 
   useEffect(() => {
     let isMounted = true;
 
     const loadGreetingName = async () => {
       try {
-        const { data, error } = await supabase.auth.getUser();
+        const user = await getCurrentUser();
 
         if (!isMounted) {
           return;
         }
 
-        if (error) {
-          setGreetingError(error.message);
-          return;
-        }
-
-        if (!data.user) {
-          setGreetingError('No signed-in user was found.');
-          return;
-        }
-
-        const username = data.user.user_metadata?.username;
-        const emailName = data.user.email?.split('@')[0];
         setGreetingName(
-          typeof username === 'string' && username.trim()
-            ? username.trim()
-            : emailName?.trim() || 'there'
+          user.username.trim() || user.email.split('@')[0]?.trim() || 'there'
         );
       } catch (error) {
         if (isMounted) {
@@ -53,164 +105,268 @@ export default function HomeDashboardScreen() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [router]);
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F1EEFF]" edges={['top', 'bottom']}>
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
+    <SafeAreaView className="flex-1 bg-[#4A2C1C]" edges={['top', 'bottom']}>
+      <ImageBackground
+        source={require('../../assets/images/login-wood-background.jpg')}
+        resizeMode="cover"
+        style={{ flex: 1 }}
       >
-        <View className="relative w-full max-w-xl flex-1 self-center overflow-hidden px-6 py-5">
-          <View className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/45" />
-          <View className="absolute -bottom-28 -left-20 h-64 w-64 rounded-full bg-[#DED6FF]/70" />
+        <View
+          className="flex-1"
+          style={{ backgroundColor: 'rgba(37, 18, 8, 0.3)' }}
+        >
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{ flexGrow: 1 }}
+            showsVerticalScrollIndicator={false}
+          >
+        <View className="relative w-full max-w-xl flex-1 self-center overflow-hidden px-5 pb-8 pt-5">
+          <View className="absolute -right-24 -top-24 h-72 w-72 rounded-full border-[42px] border-[#6C422B]/50" />
+          <View className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full border-[36px] border-[#8B5030]/40" />
+          <View className="absolute right-8 top-12 h-2 w-2 rounded-full bg-[#FFE2A3]" />
 
-          <View className="flex-row items-center justify-between">
-            <View>
-              <Text className="text-[24px] font-extrabold tracking-tight text-[#151936]">
+          <View className="mb-6 flex-row items-center justify-between">
+            <View className="flex-1 pr-4">
+              <Text className="text-[10px] font-extrabold uppercase tracking-[2px] text-[#FFE2A3]">
+                Ready when you are
+              </Text>
+              <Text className="mt-1 text-[26px] font-black tracking-[-0.8px] text-[#FFF1CE]">
                 Hi, {greetingName ?? 'there'} <Text>👋</Text>
               </Text>
-              <Text className="mt-1 text-sm font-medium text-indigo-900/65" numberOfLines={2}>
-                {greetingError ?? 'Ready for a new match?'}
+              <Text
+                className="mt-1 text-[13px] font-medium leading-5 text-[#DEC49A]"
+                numberOfLines={2}
+              >
+                {greetingError ?? 'What kind of match are you in the mood for?'}
               </Text>
             </View>
+
             <Pressable
               onPress={() => router.push('/profile')}
               accessibilityRole="button"
               accessibilityLabel="Open profile"
-              className="h-12 w-12 items-center justify-center rounded-full bg-[#4032B8] shadow-lg shadow-indigo-300"
+              className="h-[54px] w-[54px] items-center justify-center rounded-[19px] border-2 border-[#4A2A18] bg-[#F3DEB2] shadow-lg shadow-[#2A160D]"
             >
-              <View className="mb-1 h-3 w-3 rounded-full bg-white" />
-              <View className="h-3 w-6 rounded-t-full bg-white" />
+              <Text className="text-[20px] font-black text-[#8B5030]">
+                {(greetingName?.[0] ?? 'P').toUpperCase()}
+              </Text>
+              <View className="absolute bottom-1 right-1 h-2.5 w-2.5 rounded-full border-2 border-[#F3DEB2] bg-[#5A7A43]" />
             </Pressable>
           </View>
 
-          <View className="h-[230px] items-center justify-center">
-            <Text className="absolute left-[22%] top-0 rotate-[-12deg] text-[76px] font-black text-cyan-400">
-              X
-            </Text>
-            <Text className="absolute right-[23%] top-1 rotate-[10deg] text-[76px] font-black text-fuchsia-500">
-              O
-            </Text>
-            <View className="absolute left-[15%] top-[68px] h-1 w-6 rotate-[25deg] rounded-full bg-cyan-400" />
-            <View className="absolute left-[18%] top-[84px] h-1 w-4 rotate-[45deg] rounded-full bg-cyan-400" />
-            <View className="absolute right-[15%] top-[68px] h-1 w-6 rotate-[-25deg] rounded-full bg-violet-600" />
-            <View className="absolute right-[18%] top-[84px] h-1 w-4 rotate-[-45deg] rounded-full bg-violet-600" />
+          <View className="relative mb-7 h-[190px] overflow-hidden rounded-[28px] border-[3px] border-[#4A2A18] bg-[#9B5C32] px-5 py-5 shadow-xl shadow-[#2A160D]">
+            <View className="absolute -right-12 -top-14 h-48 w-48 rounded-full border-[25px] border-[#C98A55]/50" />
+            <View className="absolute bottom-[-38px] right-[54px] h-[112px] w-[112px] rotate-[18deg] rounded-[25px] border border-[#60381F] bg-[#7A472C]" />
+            <View className="absolute right-[28px] top-[34px] h-[118px] w-[118px] rotate-[7deg] rounded-[25px] border border-[#60381F] bg-[#84502F] shadow-xl shadow-[#4A2A18]" />
+            <Animated.View
+              className="absolute right-[36px] top-[31px]"
+              style={{
+                transform: [
+                  {
+                    translateY: heroFloat.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, -6],
+                    }),
+                  },
+                ],
+              }}
+            >
+              <View className="h-[118px] w-[118px] -rotate-[7deg] flex-row flex-wrap content-center items-center justify-center gap-[3px] overflow-hidden rounded-[24px] border-2 border-[#FFE2A3] bg-[#F3DEB2] p-[3px]">
+                {[
+                  null,
+                  'O',
+                  'X',
+                  'X',
+                  null,
+                  'O',
+                  'O',
+                  'X',
+                  null,
+                ].map((mark, index) => (
+                  <View
+                    key={index}
+                    className={`h-[32px] w-[32px] items-center justify-center rounded-[9px] border ${
+                      mark === 'X'
+                        ? 'border-[#BE7B3F] bg-[#FFF1CE]'
+                        : mark === 'O'
+                          ? 'border-[#77915B] bg-[#E6EBCF]'
+                          : 'border-[#C79A61] bg-[#F3DEB2]'
+                    }`}
+                  >
+                    {mark && (
+                      <Text
+                        className={`text-[18px] font-black ${
+                          mark === 'X' ? 'text-[#A23B27]' : 'text-[#5A7A43]'
+                        }`}
+                      >
+                        {mark}
+                      </Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+            </Animated.View>
 
-            <View className="absolute bottom-7 h-28 w-[250px] rotate-[-8deg] rounded-[28px] bg-[#32118E] shadow-xl shadow-indigo-300" />
-            <View className="absolute bottom-9 h-28 w-[250px] rotate-[-8deg] overflow-hidden rounded-[26px] border border-violet-300/40 bg-[#6329D4] shadow-lg shadow-violet-300">
-              <View className="flex-1 flex-row border-b border-white/40">
-                <View className="flex-1 items-center justify-center border-r border-white/40" />
-                <View className="flex-1 items-center justify-center border-r border-white/40">
-                  <Text className="text-2xl font-black text-cyan-300">X</Text>
-                </View>
-                <View className="flex-1 items-center justify-center" />
-              </View>
-              <View className="flex-1 flex-row border-b border-white/40">
-                <View className="flex-1 items-center justify-center border-r border-white/40">
-                  <Text className="text-2xl font-black text-cyan-300">X</Text>
-                </View>
-                <View className="flex-1 items-center justify-center border-r border-white/40">
-                  <Text className="text-2xl font-black text-pink-400">O</Text>
-                </View>
-                <View className="flex-1 items-center justify-center">
-                  <Text className="text-2xl font-black text-violet-200">X</Text>
-                </View>
-              </View>
-              <View className="flex-1 flex-row">
-                <View className="flex-1 items-center justify-center border-r border-white/40" />
-                <View className="flex-1 items-center justify-center border-r border-white/40">
-                  <Text className="text-2xl font-black text-pink-400">O</Text>
-                </View>
-                <View className="flex-1 items-center justify-center" />
-              </View>
+            <View className="relative z-10 w-[57%]">
+              <Text className="text-[25px] font-black leading-[28px] tracking-[-0.8px] text-[#FFF1CE]">
+                Think.
+              </Text>
+              <Text className="text-[25px] font-black leading-[28px] tracking-[-0.8px] text-[#F2D7A3]">
+                Place. Win.
+              </Text>
+              <Text className="mt-2 text-[11px] font-medium leading-4 text-[#F3DEB2]">
+                Your next match starts here.
+              </Text>
             </View>
+            <View className="absolute bottom-0 left-5 right-5 h-px bg-[#C98A55]" />
           </View>
 
-          <View className="flex-1 justify-center">
-            <Pressable
-              onPress={() => router.push('/game/local')}
-              accessibilityRole="button"
-              className="mb-2 h-[88px] flex-row items-center rounded-[24px] border border-violet-200 bg-[#FAF7FF] px-4 shadow-md shadow-violet-200/70"
+          <View className="mb-3 flex-row items-end justify-between">
+            <View>
+              <Text className="text-[19px] font-black tracking-[-0.4px] text-[#FFF1CE]">
+                Choose your mode
+              </Text>
+              <Text className="mt-0.5 text-[12px] font-medium text-[#DEC49A]">
+                Every match starts with one move.
+              </Text>
+            </View>
+            <Text className="pb-0.5 text-[10px] font-extrabold tracking-[1.4px] text-[#F2D7A3]">
+              03 MODES
+            </Text>
+          </View>
+
+          <View>
+            <Animated.View
+              style={{
+                opacity: modeEntrances.local,
+                transform: [
+                  {
+                    translateY: modeEntrances.local.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [18, 0],
+                    }),
+                  },
+                ],
+              }}
             >
-                <View className="mr-4 h-14 w-14 items-center justify-center rounded-[18px] bg-[#E9D9FF]">
-                  <View className="mb-1 flex-row items-end">
-                    <View className="mr-1 mt-1 h-2.5 w-2.5 rounded-full bg-violet-700" />
-                    <View className="mr-1 h-3.5 w-3.5 rounded-full bg-violet-700" />
-                    <View className="mt-1 h-2.5 w-2.5 rounded-full bg-violet-700" />
-                  </View>
-                  <View className="flex-row items-end">
-                    <View className="mr-1 h-2.5 w-3 rounded-t-full bg-violet-700" />
-                    <View className="mr-1 h-3 w-3.5 rounded-t-full bg-violet-700" />
-                    <View className="h-2.5 w-3 rounded-t-full bg-violet-700" />
-                  </View>
+              <Pressable
+                onPress={() => router.push('/game/local')}
+                accessibilityRole="button"
+                className="relative mb-3 h-[82px] flex-row items-center overflow-hidden rounded-[22px] border-2 border-[#4A2A18] bg-[#F3DEB2] px-3.5"
+              >
+                <ModeCardShine delay={900} />
+                <View className="absolute bottom-4 left-0 top-4 w-[3px] rounded-r-full bg-[#A23B27]" />
+                <View className="mr-3.5 h-[52px] w-[52px] flex-row items-center justify-center rounded-[17px] border-2 border-[#C79A61] bg-[#FFF7DF]">
+                  <Text className="text-[22px] font-black text-[#A23B27]">X</Text>
+                  <Text className="ml-[-2px] mt-2 text-[20px] font-black text-[#5A7A43]">O</Text>
                 </View>
                 <View className="flex-1">
-                  <Text className="text-base font-extrabold text-[#171A36]">
+                  <Text className="text-[15px] font-extrabold text-[#412718]">
                     Player vs Player
                   </Text>
-                  <Text className="mt-1 text-xs font-medium text-indigo-950/65">
-                    Play on the same device
+                  <Text className="mt-1 text-[11px] font-medium text-[#8B6A49]">
+                    Pass the phone. Settle it face to face.
                   </Text>
                 </View>
-                <Text className="text-3xl font-light text-violet-700">›</Text>
-            </Pressable>
+                <ModeArrow color="#8B5030" />
+              </Pressable>
+            </Animated.View>
 
-            <Pressable
-              onPress={() => router.push('/game/ai')}
-              accessibilityRole="button"
-              className="mb-2 h-[88px] flex-row items-center rounded-[24px] border border-sky-200 bg-[#F2FAFF] px-4 shadow-md shadow-sky-200/70"
+            <Animated.View
+              style={{
+                opacity: modeEntrances.ai,
+                transform: [
+                  {
+                    translateY: modeEntrances.ai.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [18, 0],
+                    }),
+                  },
+                ],
+              }}
             >
-                <View className="mr-4 h-14 w-14 items-center justify-center rounded-[18px] bg-[#D5F1FF]">
-                  <View className="mb-1 h-1.5 w-1.5 rounded-full bg-sky-600" />
-                  <View className="h-7 w-9 items-center justify-center rounded-lg bg-sky-600">
+              <Pressable
+                onPress={() => router.push('/game/ai')}
+                accessibilityRole="button"
+                className="relative mb-3 h-[82px] flex-row items-center overflow-hidden rounded-[22px] border-2 border-[#4A2A18] bg-[#F3DEB2] px-3.5"
+              >
+                <ModeCardShine delay={1800} />
+                <View className="absolute bottom-4 left-0 top-4 w-[3px] rounded-r-full bg-[#5A7A43]" />
+                <View className="mr-3.5 h-[52px] w-[52px] items-center justify-center rounded-[17px] border-2 border-[#C79A61] bg-[#FFF7DF]">
+                  <View className="h-7 w-8 items-center justify-center rounded-[10px] border border-[#77915B] bg-[#E6EBCF]">
                     <View className="flex-row">
-                      <View className="mr-2 h-1.5 w-1.5 rounded-full bg-white" />
-                      <View className="h-1.5 w-1.5 rounded-full bg-white" />
+                      <View className="mr-2 h-1.5 w-1.5 rounded-full bg-[#486235]" />
+                      <View className="h-1.5 w-1.5 rounded-full bg-[#486235]" />
                     </View>
-                    <View className="mt-1 h-0.5 w-3 rounded-full bg-white" />
+                    <View className="mt-1 h-0.5 w-3 rounded-full bg-[#5A7A43]" />
                   </View>
+                  <View className="absolute top-[7px] h-1 w-1 rounded-full bg-[#5A7A43]" />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-base font-extrabold text-[#171A36]">
+                  <Text className="text-[15px] font-extrabold text-[#412718]">
                     Player vs AI
                   </Text>
-                  <Text className="mt-1 text-xs font-medium text-indigo-950/65">
-                    Challenge the computer
+                  <Text className="mt-1 text-[11px] font-medium text-[#8B6A49]">
+                    Test your tactics against the machine.
                   </Text>
                 </View>
-                <Text className="text-3xl font-light text-sky-700">›</Text>
-            </Pressable>
+                <ModeArrow color="#5A7A43" />
+              </Pressable>
+            </Animated.View>
 
-            <Pressable
-              onPress={() => router.push('/game/online')}
-              accessibilityRole="button"
-              className="h-[88px] flex-row items-center rounded-[24px] border border-orange-200 bg-[#FFF8F2] px-4 shadow-md shadow-orange-200/70"
+            <Animated.View
+              style={{
+                opacity: modeEntrances.online,
+                transform: [
+                  {
+                    translateY: modeEntrances.online.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [18, 0],
+                    }),
+                  },
+                ],
+              }}
             >
-                <View className="mr-4 h-14 w-14 items-center justify-center rounded-[18px] bg-[#FFEBD7]">
-                  <View className="items-center">
-                    <View className="h-6 w-9 items-center overflow-hidden">
-                      <View className="absolute top-0 h-9 w-9 rounded-full border-[3px] border-[#A65C1E]" />
-                      <View className="absolute top-1 h-7 w-7 rounded-full border-[3px] border-[#A65C1E]" />
-                      <View className="absolute top-2 h-5 w-5 rounded-full border-[3px] border-[#A65C1E]" />
-                    </View>
-                    <View className="mt-0.5 h-1.5 w-1.5 rounded-full bg-[#A65C1E]" />
+              <Pressable
+                onPress={() => router.push('/game/online')}
+                accessibilityRole="button"
+                className="relative h-[82px] flex-row items-center overflow-hidden rounded-[22px] border-2 border-[#4A2A18] bg-[#F3DEB2] px-3.5"
+              >
+                <ModeCardShine delay={2700} />
+                <View className="absolute bottom-4 left-0 top-4 w-[3px] rounded-r-full bg-[#8B5030]" />
+                <View className="mr-3.5 h-[52px] w-[52px] items-center justify-center rounded-[17px] border-2 border-[#C79A61] bg-[#FFF7DF]">
+                  <View className="h-7 w-7 items-center justify-center rounded-full border-2 border-[#8B5030]">
+                    <View className="h-3 w-3 rounded-full border border-[#8B5030]" />
+                    <View className="absolute h-[2px] w-7 rotate-[-42deg] bg-[#8B5030]" />
                   </View>
                 </View>
                 <View className="flex-1">
-                  <Text className="text-base font-extrabold text-[#171A36]">
-                    Online Multiplayer
+                  <Text className="text-[15px] font-extrabold text-[#412718]">
+                    Online Match
                   </Text>
-                  <Text className="mt-1 text-xs font-medium text-indigo-950/65">
-                    Play with friends via room code
+                  <Text className="mt-1 text-[11px] font-medium text-[#8B6A49]">
+                    Challenge a friend, wherever they are.
                   </Text>
                 </View>
-                <Text className="text-3xl font-light text-amber-700">›</Text>
-            </Pressable>
+                <ModeArrow color="#8B5030" />
+              </Pressable>
+            </Animated.View>
+          </View>
+
+          <View className="mt-5 flex-row items-center justify-center">
+            <View className="h-px flex-1 bg-[#C98A55]/70" />
+            <Text className="mx-3 text-[9px] font-bold uppercase tracking-[1.8px] text-[#FFE2A3]">
+              Make your move
+            </Text>
+            <View className="h-px flex-1 bg-[#C98A55]/70" />
           </View>
         </View>
-      </ScrollView>
+          </ScrollView>
+        </View>
+      </ImageBackground>
     </SafeAreaView>
   );
 }

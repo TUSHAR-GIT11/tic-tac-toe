@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  ImageBackground,
   Pressable,
   ScrollView,
   Text,
@@ -9,7 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
-import { supabase } from '@/services/supabase/client';
+import { signUp } from '@/services/api/auth-client';
 
 type AuthFieldProps = {
   label: string;
@@ -36,23 +38,33 @@ function AuthField({
   onToggle,
   editable = true,
 }: AuthFieldProps) {
-  const fieldIcon = label === 'Username' ? 'U' : label === 'Email' ? '@' : '•';
+  const fieldIcon = label === 'Username' ? 'X' : label === 'Email' ? '@' : '••';
+  const fieldIconColor =
+    label === 'Username'
+      ? 'text-[#A23B27]'
+      : label === 'Email'
+        ? 'text-[#704827]'
+        : 'text-[#5A7A43]';
 
   return (
-    <View className="mb-4">
+    <View className="mb-3.5">
       <View className="mb-2 flex-row items-center">
-        <View className="mr-3 h-8 w-8 items-center justify-center rounded-full bg-violet-50">
-          <Text className="text-sm font-bold text-violet-800">{fieldIcon}</Text>
-        </View>
-        <Text className="text-sm font-bold text-slate-800">{label}</Text>
+        <Text className="ml-1 text-[11px] font-extrabold uppercase tracking-[1.6px] text-[#704827]">
+          {label}
+        </Text>
       </View>
-      <View className="h-12 flex-row items-center rounded-2xl border border-violet-100 bg-[#F9F8FE] px-4">
+      <View className="h-[54px] flex-row items-center rounded-2xl border-2 border-[#C79A61] bg-[#FFF7DF] px-3.5">
+        <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border border-[#A7673B] bg-[#E5C58D]">
+          <Text className={`text-[13px] font-black ${fieldIconColor}`}>
+            {fieldIcon}
+          </Text>
+        </View>
         <TextInput
-          className="h-full flex-1 text-sm text-slate-800"
+          className="h-full flex-1 text-[15px] font-medium text-[#412718]"
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor="#8B88A5"
+          placeholderTextColor="#A78A67"
           keyboardType={keyboardType}
           autoCapitalize="none"
           autoCorrect={false}
@@ -73,15 +85,73 @@ function AuthField({
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
-            className="ml-3 rounded-lg px-1 py-2"
+            className="ml-2 rounded-lg px-2 py-2"
           >
-            <Text className="text-xs font-bold text-violet-700">
+            <Text className="text-[11px] font-bold uppercase tracking-[0.8px] text-[#8B5030]">
               {visible ? 'Hide' : 'Show'}
             </Text>
           </Pressable>
         )}
       </View>
     </View>
+  );
+}
+
+function AnimatedSignupMark({
+  mark,
+  delay,
+}: {
+  mark: 'X' | 'O';
+  delay: number;
+}) {
+  const [movement] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(movement, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(movement, {
+          toValue: 0,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.delay(500),
+      ])
+    );
+
+    animation.start();
+    return () => animation.stop();
+  }, [delay, movement]);
+
+  return (
+    <Animated.Text
+      className={`text-[25px] font-black ${
+        mark === 'X' ? 'text-[#A23B27]' : 'text-[#5A7A43]'
+      }`}
+      style={{
+        transform: [
+          {
+            translateY: movement.interpolate({
+              inputRange: [0, 1],
+              outputRange: [0, -4],
+            }),
+          },
+          {
+            rotate: movement.interpolate({
+              inputRange: [0, 1],
+              outputRange: ['0deg', mark === 'X' ? '-5deg' : '5deg'],
+            }),
+          },
+        ],
+      }}
+    >
+      {mark}
+    </Animated.Text>
   );
 }
 
@@ -120,31 +190,13 @@ export default function SignupScreen() {
     setIsLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email: trimmedEmail,
-        password,
-        options: {
-          data: {
-            username: trimmedUsername,
-          },
-        },
-      });
-
-      if (error) {
-        setErrorMessage(error.message);
-        return;
-      }
-
-      if (!data.user) {
-        setErrorMessage('Your account could not be created. Please try again.');
-        return;
-      }
-
-      if (data.session) {
+      const user = await signUp(trimmedUsername, trimmedEmail, password);
+      if (user) {
+        setSuccessMessage('Your account is ready. Taking you to the game...');
         router.replace('/home');
       } else {
         setSuccessMessage(
-          'Your account has been created. Check your email for a verification link before signing in.'
+          'Check your email to confirm your account, then sign in to play.'
         );
       }
     } catch (error) {
@@ -159,45 +211,55 @@ export default function SignupScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F0EDFF]" edges={['top', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-[#4A2C1C]" edges={['top', 'bottom']}>
       <ScrollView
         className="flex-1"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1 }}
       >
-        <View className="flex-1 justify-center px-6 py-8">
-            <View className="absolute -right-7 top-16 h-16 w-16 items-center justify-center rounded-full bg-white/50">
-              <Text className="text-3xl font-bold text-violet-200">O</Text>
-            </View>
-            <View className="absolute left-5 top-24 h-12 w-12 items-center justify-center rounded-full bg-white/50">
-              <Text className="text-2xl font-bold text-cyan-300">X</Text>
-            </View>
-
+        <ImageBackground
+          source={require('../../../assets/images/login-wood-background.jpg')}
+          resizeMode="cover"
+          style={{ flex: 1 }}
+        >
+          <View
+            className="relative flex-1 overflow-hidden px-5 pb-7 pt-5"
+            style={{ backgroundColor: 'rgba(37, 18, 8, 0.3)' }}
+          >
             <View className="w-full max-w-md self-center">
-              <View className="mb-6 items-center">
-                <View className="mb-4 h-[68px] w-[68px] items-center justify-center rounded-2xl bg-[#302080] shadow-lg shadow-violet-300">
-                  <Text className="text-3xl font-black tracking-tight">
-                    <Text className="text-cyan-300">X</Text>
-                    <Text className="text-pink-400">O</Text>
-                  </Text>
+              <View className="mb-5 items-center">
+                <View className="mb-4 flex-row items-center">
+                  <View className="mr-[-8px] h-[52px] w-[52px] items-center justify-center rounded-2xl border-[3px] border-[#4A2A18] bg-[#F2D7A3] shadow-lg shadow-[#2A160D]">
+                    <AnimatedSignupMark mark="X" delay={0} />
+                  </View>
+                  <View className="h-[52px] w-[52px] items-center justify-center rounded-full border-[3px] border-[#5A341D] bg-[#FFF1CE] shadow-lg shadow-[#2A160D]">
+                    <AnimatedSignupMark mark="O" delay={300} />
+                  </View>
                 </View>
-                <Text className="mb-1 text-center text-[30px] font-black tracking-tight text-slate-950">
-                  XO <Text className="text-violet-700">Arena</Text>
+
+                <Text className="text-center text-[33px] font-black leading-[39px] tracking-[-1.4px] text-[#FFF1CE]">
+                  Join the game.
                 </Text>
-                <View className="mb-2 flex-row items-center">
-                  <View className="mr-2 h-px w-5 bg-amber-400" />
-                  <Text className="text-base font-bold tracking-wide text-slate-700">
-                    Tic-Tac-Toe
-                  </Text>
-                  <View className="ml-2 h-px w-5 bg-amber-400" />
-                </View>
-                <Text className="text-sm font-medium text-indigo-900/70">
-                  Challenge • Play • Win
+                <Text className="mt-1 text-center text-[13px] font-medium leading-5 text-[#DEC49A]">
+                  Create your player and make your first move.
                 </Text>
               </View>
 
-              <View className="rounded-[28px] border border-white bg-white p-5 shadow-xl shadow-violet-200/70">
+              <View className="rounded-[28px] border-[3px] border-[#4A2A18] bg-[#F3DEB2] px-5 pb-5 pt-5 shadow-2xl shadow-[#2A160D]">
+                <View className="mb-4 flex-row items-center">
+                  <Text className="text-[11px] font-extrabold uppercase tracking-[1.8px] text-[#704827]">
+                    Create your player
+                  </Text>
+                  <View className="ml-auto flex-row items-center">
+                    <View className="h-1 w-5 rounded-full bg-[#8B5030]" />
+                    <View className="ml-1 h-1 w-5 rounded-full bg-[#5A7A43]" />
+                    <Text className="ml-2 text-[10px] font-bold text-[#8B6A49]">
+                      PLAYER
+                    </Text>
+                  </View>
+                </View>
+
                 <AuthField
                   label="Username"
                   placeholder="Choose a player name"
@@ -225,58 +287,65 @@ export default function SignupScreen() {
                   editable={!isLoading}
                 />
 
+                <View className="mb-4 mt-[-2px] flex-row items-center">
+                  <View className="mr-2 h-1.5 w-1.5 rounded-full bg-[#5A7A43]" />
+                  <Text className="text-[11px] font-medium text-[#8B6A49]">
+                    Use at least 6 characters
+                  </Text>
+                </View>
+
                 {errorMessage && (
-                  <View className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2">
-                    <Text className="text-sm leading-5 text-rose-700">
+                  <View className="mb-4 rounded-2xl border-2 border-[#B77A65] bg-[#F3D2C0] px-4 py-3">
+                    <Text className="text-[13px] leading-5 text-[#8A2F24]">
                       {errorMessage}
                     </Text>
                   </View>
                 )}
                 {successMessage && (
-                  <View className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2">
-                    <Text className="text-sm leading-5 text-emerald-700">
+                  <View className="mb-4 rounded-2xl border-2 border-[#77915B] bg-[#E6EBCF] px-4 py-3">
+                    <Text className="text-[13px] leading-5 text-[#486235]">
                       {successMessage}
                     </Text>
                   </View>
                 )}
 
                 <Pressable
-                  onPress={() => {
-                    void handleSignUp();
-                  }}
+                  onPress={() => void handleSignUp()}
                   disabled={isLoading}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: isLoading }}
-                  className={`mt-1 h-14 flex-row items-center justify-center rounded-full bg-violet-700 active:bg-violet-800 ${
-                    isLoading ? 'opacity-60' : ''
+                  className={`h-[56px] flex-row items-center justify-center rounded-2xl border-2 border-[#4A2A18] bg-[#8B5030] shadow-lg shadow-[#4A2A18] ${
+                    isLoading ? 'opacity-70' : 'active:bg-[#71401F]'
                   }`}
                 >
-                  {isLoading && (
+                  {isLoading ? (
                     <ActivityIndicator
                       size="small"
-                      color="#ffffff"
+                      color="#FFFFFF"
                       className="mr-2"
                     />
-                  )}
-                  <Text className="text-base font-extrabold tracking-wide text-white">
-                    {isLoading ? 'Creating account...' : 'Create Account'}
+                  ) : null}
+                  <Text className="text-[15px] font-black tracking-[0.3px] text-white">
+                    {isLoading ? 'Creating account...' : 'Create my player'}
                   </Text>
-                  {!isLoading && (
-                    <Text className="ml-3 text-lg font-bold text-white">→</Text>
-                  )}
                 </Pressable>
               </View>
 
-              <View className="mt-6 flex-row justify-center">
-                <Text className="text-sm text-indigo-950/80">Already have an account?</Text>
+              <View className="mt-5 flex-row items-center justify-center">
+                <Text className="text-[13px] font-medium text-[#DEC49A]">
+                  Already a player?
+                </Text>
                 <Link href="/auth/login" asChild>
-                  <Pressable className="ml-1">
-                    <Text className="text-sm font-bold text-violet-700">Login</Text>
+                  <Pressable className="ml-1.5 rounded-lg px-1 py-1">
+                    <Text className="text-[13px] font-black text-[#FFF1CE]">
+                      Sign in
+                    </Text>
                   </Pressable>
                 </Link>
               </View>
             </View>
-        </View>
+            </View>
+        </ImageBackground>
       </ScrollView>
     </SafeAreaView>
   );

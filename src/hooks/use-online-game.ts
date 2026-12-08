@@ -1,27 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFocusEffect } from 'expo-router';
+import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { PlayerMark } from '@/components/game/tic-tac-toe-board';
 import {
-  createMultiplayerSocket,
+  applyPresence,
+  claimDisconnectWin,
   createRoom as createRoomRequest,
-  getMultiplayerServerUrl,
+  gameFromBroadcast,
   joinRoom as joinRoomRequest,
   leaveRoom as leaveRoomRequest,
   makeMove,
+  readPresentUserIds,
+  removeMultiplayerRoomChannel,
   rejoinRoom,
   resetRoom,
-} from '@/services/multiplayer/socket';
+  subscribeMultiplayerRoomChannel,
+  touchRoom,
+} from '@/services/multiplayer/supabase-rooms';
 import type {
-  GameSnapshot,
-  JoinRoomReply,
   OnlineGame,
   StoredRoomCredentials,
-} from '@/services/multiplayer/types';
-import type { MultiplayerSocket } from '@/services/multiplayer/socket';
+} from '@/services/multiplayer/supabase-rooms';
+import { supabase } from '@/services/supabase/client';
 
 const SESSION_STORAGE_KEY = '@xo-arena/online-session';
+const HEARTBEAT_INTERVAL_MS = 20_000;
+const DISCONNECT_GRACE_MS = 60_000;
 
 type ConnectionState = 'connecting' | 'connected' | 'disconnected';
+type RoomCredentials = StoredRoomCredentials & {
+  myMark: PlayerMark;
+  roomId: string;
+};
 
 function isStoredCredentials(value: unknown): value is StoredRoomCredentials {
   if (!value || typeof value !== 'object') {
@@ -30,246 +42,645 @@ function isStoredCredentials(value: unknown): value is StoredRoomCredentials {
   const credentials = value as Partial<StoredRoomCredentials>;
   return (
     typeof credentials.roomCode === 'string' &&
-    typeof credentials.playerToken === 'string'
+    /^[A-Z0-9]{6}$/.test(credentials.roomCode)
   );
 }
 
+function errorText(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 export function useOnlineGame() {
-  const socketRef = useRef<MultiplayerSocket | null>(null);
-  const credentialsRef = useRef<
-    (StoredRoomCredentials & { myMark: PlayerMark }) | null
-  >(null);
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  const channelTopicRef = useRef<string | null>(null);
+  const channelGenerationRef = useRef(0);
+  const focusGenerationRef = useRef(0);
+  const credentialsRef = useRef<RoomCredentials | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  const gameRef = useRef<OnlineGame | null>(null);
+  const heartbeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const disconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [game, setGame] = useState<OnlineGame | null>(null);
   const [connection, setConnection] =
     useState<ConnectionState>('connecting');
   const [isBusy, setIsBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const acceptRoomReply = useCallback(async (reply: JoinRoomReply) => {
-    const credentials = {
-      roomCode: reply.snapshot.roomCode,
-      playerToken: reply.playerToken,
-      myMark: reply.playerMark,
-    };
-    credentialsRef.current = credentials;
-    setGame({ ...reply.snapshot, myMark: reply.playerMark });
-    await AsyncStorage.setItem(
-      SESSION_STORAGE_KEY,
-      JSON.stringify({
-        roomCode: credentials.roomCode,
-        playerToken: credentials.playerToken,
-      } satisfies StoredRoomCredentials)
-    );
+  const updateGame = useCallback(
+    (update: (current: OnlineGame | null) => OnlineGame | null) => {
+      const next = update(gameRef.current);
+      gameRef.current = next;
+      setGame(next);
+    },
+    []
+  );
+
+  const clearRoomTimers = useCallback(() => {
+    if (heartbeatTimerRef.current) {
+      clearInterval(heartbeatTimerRef.current);
+      heartbeatTimerRef.current = null;
+    }
+    if (disconnectTimerRef.current) {
+      clearTimeout(disconnectTimerRef.current);
+      disconnectTimerRef.current = null;
+    }
   }, []);
 
-  const reconnectRoom = useCallback(
-    async (socket: MultiplayerSocket, credentials: StoredRoomCredentials) => {
+  const stopRoomChannel = useCallback(async () => {
+    channelGenerationRef.current += 1;
+    clearRoomTimers();
+    const channel = channelRef.current;
+    channelRef.current = null;
+    channelTopicRef.current = null;
+    if (channel) {
+      await removeMultiplayerRoomChannel(channel);
+    }
+  }, [clearRoomTimers]);
+
+  const refreshPresence = useCallback((channel: RealtimeChannel) => {
+    const presentUserIds = readPresentUserIds(channel);
+    updateGame((current) =>
+      current ? applyPresence(current, presentUserIds) : current
+    );
+    return presentUserIds;
+  }, [updateGame]);
+
+  const scheduleDisconnectClaim = useCallback(
+    (channel: RealtimeChannel) => {
+      const current = gameRef.current;
+      if (!current || (current.status !== 'playing' && current.status !== 'paused')) {
+        if (disconnectTimerRef.current) {
+          clearTimeout(disconnectTimerRef.current);
+          disconnectTimerRef.current = null;
+        }
+        return;
+      }
+
+      const opponentMark = current.myMark === 'X' ? 'O' : 'X';
+      const opponent = current.players[opponentMark];
+      if (
+        !opponent ||
+        readPresentUserIds(channel).has(opponent.userId)
+      ) {
+        if (disconnectTimerRef.current) {
+          clearTimeout(disconnectTimerRef.current);
+          disconnectTimerRef.current = null;
+        }
+        return;
+      }
+      if (disconnectTimerRef.current) {
+        return;
+      }
+
+      const roomCode = current.roomCode;
+      const attemptClaim = () => {
+        disconnectTimerRef.current = null;
+        void claimDisconnectWin(roomCode)
+          .then((result) => {
+            if (result) {
+              if (channelRef.current !== channel) {
+                return;
+              }
+              const activeChannel = channelRef.current;
+              updateGame(() =>
+                activeChannel
+                  ? applyPresence(result, readPresentUserIds(activeChannel))
+                  : result
+              );
+            } else if (channelRef.current === channel) {
+              const latest = gameRef.current;
+              const latestOpponent =
+                latest?.players[latest.myMark === 'X' ? 'O' : 'X'];
+              if (
+                latest &&
+                latest.roomCode === roomCode &&
+                (latest.status === 'playing' || latest.status === 'paused') &&
+                latestOpponent &&
+                !latestOpponent.connected
+              ) {
+                disconnectTimerRef.current = setTimeout(
+                  attemptClaim,
+                  HEARTBEAT_INTERVAL_MS
+                );
+              }
+            }
+          })
+          .catch((error: unknown) => {
+            if (channelRef.current !== channel) {
+              return;
+            }
+            setErrorMessage(
+              errorText(error, 'Unable to verify the opponent connection.')
+            );
+          });
+      };
+      disconnectTimerRef.current = setTimeout(
+        attemptClaim,
+        DISCONNECT_GRACE_MS
+      );
+    },
+    [updateGame]
+  );
+
+  const startRoomChannel = useCallback(
+    async (room: OnlineGame, userId: string, focusGeneration: number) => {
+      const topic = `xo-room:${room.roomId}`;
+      if (channelRef.current && channelTopicRef.current === topic) {
+        return;
+      }
+      const generation = ++channelGenerationRef.current;
+      const previousChannel = channelRef.current;
+      channelRef.current = null;
+      channelTopicRef.current = null;
+      clearRoomTimers();
+      if (previousChannel) {
+        await removeMultiplayerRoomChannel(previousChannel);
+      }
+      if (
+        generation !== channelGenerationRef.current ||
+        focusGeneration !== focusGenerationRef.current
+      ) {
+        return;
+      }
+
+      let channel: RealtimeChannel | null = null;
+      await subscribeMultiplayerRoomChannel(room.roomId, userId, {
+        isCurrent: () =>
+          generation === channelGenerationRef.current &&
+          focusGeneration === focusGenerationRef.current,
+        onChannelCreated: (createdChannel) => {
+          channel = createdChannel;
+          channelRef.current = createdChannel;
+          channelTopicRef.current = topic;
+        },
+        onRoomState: (message) => {
+          const activeChannel = channel;
+          if (!activeChannel || channelRef.current !== activeChannel) {
+            return;
+          }
+          const myMark = credentialsRef.current?.myMark;
+          if (!myMark) {
+            return;
+          }
+          try {
+            updateGame((current) => {
+              if (!current) {
+                return current;
+              }
+              const next = gameFromBroadcast(message, myMark, current);
+              return applyPresence(
+                next,
+                readPresentUserIds(activeChannel)
+              );
+            });
+            scheduleDisconnectClaim(activeChannel);
+          } catch (error) {
+            setErrorMessage(
+              errorText(error, 'Received an invalid multiplayer room update.')
+            );
+          }
+        },
+        onPresenceChange: () => {
+          const activeChannel = channel;
+          if (!activeChannel || channelRef.current !== activeChannel) {
+            return;
+          }
+          refreshPresence(activeChannel);
+          scheduleDisconnectClaim(activeChannel);
+        },
+        onSubscribeStatus: (status, error) => {
+          const activeChannel = channel;
+          if (!activeChannel || channelRef.current !== activeChannel) {
+            return;
+          }
+          if (status === 'SUBSCRIBED') {
+            setConnection('connected');
+            setErrorMessage((current) => {
+              if (
+                current?.startsWith('Realtime connection failed:') ||
+                current?.startsWith(
+                  'Could not remove the previous Realtime channel'
+                ) ||
+                current?.startsWith(
+                  'Unable to close the previous room channel.'
+                )
+              ) {
+                return null;
+              }
+              return current;
+            });
+            void activeChannel
+              .track({
+                userId,
+                name: room.players[room.myMark]?.name ?? 'Player',
+                mark: room.myMark,
+              })
+              .then(() => {
+                if (channelRef.current !== activeChannel) {
+                  return;
+                }
+                if (!heartbeatTimerRef.current) {
+                  heartbeatTimerRef.current = setInterval(() => {
+                    const credentials = credentialsRef.current;
+                    if (credentials && channelRef.current === activeChannel) {
+                      void touchRoom(credentials.roomCode).catch(
+                        (heartbeatError: unknown) => {
+                          if (
+                            credentialsRef.current?.roomCode !==
+                              credentials.roomCode ||
+                            channelRef.current !== activeChannel
+                          ) {
+                            return;
+                          }
+                          setConnection('disconnected');
+                          setErrorMessage(
+                            errorText(
+                              heartbeatError,
+                              'Unable to refresh your room connection.'
+                            )
+                          );
+                        }
+                      );
+                    }
+                  }, HEARTBEAT_INTERVAL_MS);
+                }
+                const credentials = credentialsRef.current;
+                if (credentials) {
+                  void touchRoom(credentials.roomCode).catch(
+                    (heartbeatError: unknown) => {
+                      if (
+                        credentialsRef.current?.roomCode !==
+                          credentials.roomCode ||
+                        channelRef.current !== activeChannel
+                      ) {
+                        return;
+                      }
+                      setConnection('disconnected');
+                      setErrorMessage(
+                        errorText(
+                          heartbeatError,
+                          'Unable to refresh your room connection.'
+                        )
+                      );
+                    }
+                  );
+                }
+              })
+              .catch((trackError: unknown) => {
+                if (channelRef.current !== activeChannel) {
+                  return;
+                }
+                setConnection('disconnected');
+                setErrorMessage(
+                  errorText(trackError, 'Unable to publish your room presence.')
+                );
+              });
+          } else if (
+            status === 'CHANNEL_ERROR' ||
+            status === 'TIMED_OUT' ||
+            status === 'CLOSED'
+          ) {
+            setConnection('disconnected');
+            setErrorMessage(
+              error
+                ? `Realtime connection failed: ${error.message}`
+                : 'Realtime room connection closed.'
+            );
+          }
+        },
+      });
+    },
+    [clearRoomTimers, refreshPresence, scheduleDisconnectClaim, updateGame]
+  );
+
+  const acceptRoom = useCallback(
+    async (room: OnlineGame, focusGeneration: number) => {
+      if (focusGeneration !== focusGenerationRef.current) {
+        return;
+      }
+      const userId = userIdRef.current;
+      if (!userId) {
+        throw new Error('You must be signed in to play online.');
+      }
+      const credentials = {
+        roomCode: room.roomCode,
+        roomId: room.roomId,
+        myMark: room.myMark,
+      };
+      credentialsRef.current = credentials;
+      updateGame(() => room);
       try {
-        const reply = await rejoinRoom(socket, credentials);
-        await acceptRoomReply(reply);
-        setErrorMessage(null);
+        await AsyncStorage.setItem(
+          SESSION_STORAGE_KEY,
+          JSON.stringify({
+            roomCode: credentials.roomCode,
+          } satisfies StoredRoomCredentials)
+        );
       } catch (error) {
+        setErrorMessage(
+          `The room is open, but its details could not be saved: ${errorText(
+            error,
+            'storage error'
+          )}`
+        );
+      }
+      if (focusGeneration !== focusGenerationRef.current) {
+        return;
+      }
+      await startRoomChannel(room, userId, focusGeneration);
+    },
+    [startRoomChannel, updateGame]
+  );
+
+  const restoreRoom = useCallback(async (focusGeneration: number) => {
+    const isCurrent = () =>
+      focusGeneration === focusGenerationRef.current;
+
+    try {
+      const savedValue = await AsyncStorage.getItem(SESSION_STORAGE_KEY);
+      if (!isCurrent()) {
+        return;
+      }
+      if (!savedValue) {
+        return;
+      }
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(savedValue);
+      } catch {
+        await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+        if (isCurrent()) {
+          setErrorMessage('The saved room details were invalid and have been cleared.');
+        }
+        return;
+      }
+      if (!isStoredCredentials(parsed)) {
+        await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+        if (isCurrent()) {
+          setErrorMessage('The saved room details were invalid and have been cleared.');
+        }
+        return;
+      }
+
+      let room: OnlineGame;
+      try {
+        room = await rejoinRoom(parsed.roomCode);
+      } catch (error) {
+        if (!isCurrent()) {
+          return;
+        }
         credentialsRef.current = null;
-        setGame(null);
-        const requestError =
-          error instanceof Error ? error.message : 'Unable to rejoin the room.';
+        updateGame(() => null);
+        const requestError = errorText(error, 'Unable to rejoin the room.');
         try {
           await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
-          setErrorMessage(requestError);
+          if (isCurrent()) {
+            setErrorMessage(requestError);
+          }
         } catch (storageError) {
-          setErrorMessage(
-            `${requestError} Could not clear the saved room: ${
-              storageError instanceof Error
-                ? storageError.message
-                : 'storage error'
-            }`
-          );
+          if (isCurrent()) {
+            setErrorMessage(
+              `${requestError} Could not clear the saved room: ${errorText(
+                storageError,
+                'storage error'
+              )}`
+            );
+          }
+        }
+        return;
+      }
+
+      if (!isCurrent()) {
+        return;
+      }
+      try {
+        await acceptRoom(room, focusGeneration);
+      } catch (error) {
+        if (isCurrent()) {
+          setErrorMessage(errorText(error, 'Unable to reconnect to the room.'));
         }
       }
-    },
-    [acceptRoomReply]
+    } catch (error) {
+      if (isCurrent()) {
+        setErrorMessage(
+          errorText(error, 'Unable to restore the saved room details.')
+        );
+      }
+    }
+  }, [acceptRoom, updateGame]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const focusGeneration = ++focusGenerationRef.current;
+      const isCurrent = () =>
+        active && focusGeneration === focusGenerationRef.current;
+      setConnection('connecting');
+
+      const connect = async () => {
+        try {
+          const { data, error } = await supabase.auth.getUser();
+          if (!isCurrent()) {
+            return;
+          }
+          if (error) {
+            throw new Error(error.message);
+          }
+          if (!data.user) {
+            throw new Error('Sign in before starting an online game.');
+          }
+
+          const { error: databaseError } = await supabase
+            .from('multiplayer_rooms')
+            .select('id')
+            .limit(1);
+          if (databaseError) {
+            throw new Error(
+              `Supabase multiplayer is unavailable: ${databaseError.message}`
+            );
+          }
+          if (!isCurrent()) {
+            return;
+          }
+          userIdRef.current = data.user.id;
+          setConnection('connected');
+          await restoreRoom(focusGeneration);
+        } catch (error) {
+          if (isCurrent()) {
+            setConnection('disconnected');
+            setErrorMessage(
+              errorText(error, 'Could not connect to Supabase multiplayer.')
+            );
+          }
+        }
+      };
+
+      void connect();
+
+      return () => {
+        active = false;
+        focusGenerationRef.current += 1;
+        userIdRef.current = null;
+        void stopRoomChannel().catch((error: unknown) => {
+          setErrorMessage(
+            errorText(error, 'Unable to close the previous room channel.')
+          );
+        });
+      };
+    }, [restoreRoom, stopRoomChannel])
   );
 
   useEffect(() => {
-    let active = true;
-    let socket: MultiplayerSocket | null = null;
-    let storedCredentials: StoredRoomCredentials | null = null;
-
-    const connect = async () => {
-      const serverUrl = getMultiplayerServerUrl();
-      if (!serverUrl) {
-        setConnection('disconnected');
-        setErrorMessage(
-          'Online play is not configured. Set EXPO_PUBLIC_MULTIPLAYER_SERVER_URL in your app environment.'
-        );
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') {
         return;
       }
-
-      try {
-        const savedValue = await AsyncStorage.getItem(SESSION_STORAGE_KEY);
-        if (savedValue) {
-          const parsed: unknown = JSON.parse(savedValue);
-          if (isStoredCredentials(parsed)) {
-            storedCredentials = parsed;
-          } else {
-            await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+      const credentials = credentialsRef.current;
+      if (credentials && channelRef.current) {
+        void touchRoom(credentials.roomCode).catch((error: unknown) => {
+          if (
+            credentialsRef.current?.roomCode !== credentials.roomCode ||
+            !channelRef.current
+          ) {
+            return;
           }
-        }
-      } catch (error) {
-        if (active) {
+          setConnection('disconnected');
           setErrorMessage(
-            error instanceof Error
-              ? `Unable to restore the previous room: ${error.message}`
-              : 'Unable to restore the previous room.'
+            errorText(error, 'Unable to refresh your room connection.')
           );
-        }
+        });
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const requestRoom = useCallback(
+    async (action: () => Promise<OnlineGame>) => {
+      if (connection !== 'connected') {
+        setErrorMessage('Waiting for a connection to Supabase multiplayer.');
+        return null;
       }
 
-      if (!active) {
-        return;
-      }
-
-      socket = createMultiplayerSocket(serverUrl);
-      socketRef.current = socket;
-      socket.on('connect', () => {
-        setConnection('connected');
-        const credentials = credentialsRef.current ?? storedCredentials;
-        if (credentials) {
-          void reconnectRoom(socket!, credentials);
-        } else {
-          setErrorMessage(null);
-        }
-      });
-      socket.on('disconnect', () => setConnection('disconnected'));
-      socket.on('connect_error', () => {
-        setConnection('disconnected');
-        setErrorMessage('Could not connect to the multiplayer server.');
-      });
-      socket.on('room:state', (snapshot: GameSnapshot) => {
-        const mark = credentialsRef.current?.myMark;
-        if (mark) {
-          setGame({ ...snapshot, myMark: mark });
-        }
-      });
-      socket.connect();
-    };
-
-    void connect();
-
-    return () => {
-      active = false;
-      socket?.disconnect();
-      socketRef.current = null;
-    };
-  }, [reconnectRoom]);
-
-  const requestJoin = useCallback(
-    async (action: (socket: MultiplayerSocket) => Promise<JoinRoomReply>) => {
-      const socket = socketRef.current;
-      if (!socket?.connected) {
-        setErrorMessage('Waiting for a connection to the multiplayer server.');
-        return;
-      }
-
+      const focusGeneration = focusGenerationRef.current;
       setIsBusy(true);
       setErrorMessage(null);
       try {
-        await acceptRoomReply(await action(socket));
+        const room = await action();
+        if (focusGeneration !== focusGenerationRef.current) {
+          return null;
+        }
+        try {
+          await acceptRoom(room, focusGeneration);
+        } catch (error) {
+          setErrorMessage(errorText(error, 'Unable to open the room.'));
+        }
+        return focusGeneration === focusGenerationRef.current ? room : null;
       } catch (error) {
-        setErrorMessage(
-          error instanceof Error ? error.message : 'Unable to open the room.'
-        );
+        setErrorMessage(errorText(error, 'Unable to open the room.'));
+        return null;
       } finally {
         setIsBusy(false);
       }
     },
-    [acceptRoomReply]
+    [acceptRoom, connection]
   );
 
   const createRoom = useCallback(
     (name: string) =>
-      requestJoin((socket) => createRoomRequest(socket, name.trim() || 'Player')),
-    [requestJoin]
+      requestRoom(() => createRoomRequest(name.trim() || 'Player')),
+    [requestRoom]
   );
 
   const joinRoom = useCallback(
     (roomCode: string, name: string) =>
-      requestJoin((socket) =>
-        joinRoomRequest(socket, roomCode.trim().toUpperCase(), name.trim() || 'Player')
+      requestRoom(() =>
+        joinRoomRequest(
+          roomCode.trim().toUpperCase(),
+          name.trim() || 'Player'
+        )
       ),
-    [requestJoin]
+    [requestRoom]
   );
 
   const playMove = useCallback(
     async (index: number) => {
-      const socket = socketRef.current;
-      if (!socket?.connected || isBusy) {
+      const credentials = credentialsRef.current;
+      if (!credentials || connection !== 'connected' || isBusy) {
         return;
       }
 
       setIsBusy(true);
       setErrorMessage(null);
       try {
-        const result = await makeMove(socket, index);
-        const myMark = credentialsRef.current?.myMark;
-        if (myMark) {
-          setGame({ ...result.snapshot, myMark });
-        }
-      } catch (error) {
-        setErrorMessage(
-          error instanceof Error ? error.message : 'That move was not accepted.'
+        const result = await makeMove(credentials.roomCode, index);
+        const channel = channelRef.current;
+        updateGame(() =>
+          channel
+            ? applyPresence(result, readPresentUserIds(channel))
+            : result
         );
+      } catch (error) {
+        setErrorMessage(errorText(error, 'That move was not accepted.'));
       } finally {
         setIsBusy(false);
       }
     },
-    [isBusy]
+    [connection, isBusy, updateGame]
   );
 
   const requestRematch = useCallback(async () => {
-    const socket = socketRef.current;
-    if (!socket?.connected || isBusy) {
+    const credentials = credentialsRef.current;
+    if (!credentials || connection !== 'connected' || isBusy) {
       return;
     }
 
     setIsBusy(true);
     setErrorMessage(null);
     try {
-      const snapshot = await resetRoom(socket);
-      const myMark = credentialsRef.current?.myMark;
-      if (myMark) {
-        setGame({ ...snapshot, myMark });
-      }
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Unable to start a rematch.'
+      const result = await resetRoom(credentials.roomCode);
+      const channel = channelRef.current;
+      updateGame(() =>
+        channel
+          ? applyPresence(result, readPresentUserIds(channel))
+          : result
       );
+    } catch (error) {
+      setErrorMessage(errorText(error, 'Unable to start a rematch.'));
     } finally {
       setIsBusy(false);
     }
-  }, [isBusy]);
+  }, [connection, isBusy, updateGame]);
 
   const leaveRoom = useCallback(async () => {
-    const socket = socketRef.current;
-    if (!socket?.connected || isBusy) {
+    const credentials = credentialsRef.current;
+    if (!credentials || connection !== 'connected' || isBusy) {
       return;
     }
 
     setIsBusy(true);
     setErrorMessage(null);
     try {
-      await leaveRoomRequest(socket);
-      await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+      await leaveRoomRequest(credentials.roomCode);
       credentialsRef.current = null;
-      setGame(null);
+      updateGame(() => null);
+      await stopRoomChannel();
+      try {
+        await AsyncStorage.removeItem(SESSION_STORAGE_KEY);
+      } catch (error) {
+        setErrorMessage(
+          `You left the room, but could not clear its saved details: ${errorText(
+            error,
+            'storage error'
+          )}`
+        );
+      }
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Unable to leave the room.'
-      );
+      setErrorMessage(errorText(error, 'Unable to leave the room.'));
     } finally {
       setIsBusy(false);
     }
-  }, [isBusy]);
+  }, [connection, isBusy, stopRoomChannel, updateGame]);
 
   return {
     connection,
