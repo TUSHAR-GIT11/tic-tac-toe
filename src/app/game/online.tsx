@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   Share,
   Text,
@@ -48,6 +47,8 @@ import {
   type PlayerMark,
 } from '@/components/game/tic-tac-toe-board';
 import { useWinAnimationDelay } from '@/hooks/use-win-animation-delay';
+import { useGameResultHaptics } from '@/hooks/use-game-result-haptics';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { useRewardUnlockSound } from '@/hooks/use-reward-unlock-sound';
 
 type OnlineReward = {
@@ -341,6 +342,16 @@ export default function OnlineGameScreen() {
     rewardRoomId !== null && rewardRound !== null
       ? `${rewardRoomId}:${rewardRound}`
       : null;
+  useGameResultHaptics(
+    game?.status === 'draw'
+      ? 'draw'
+      : game?.status === 'won'
+        ? game.winner === game.myMark
+          ? 'win'
+          : 'loss'
+        : null,
+    rewardKey
+  );
   const currentOnlineReward =
     onlineReward?.key === rewardKey ? onlineReward : null;
   const isMysteryGiftUnlocked =

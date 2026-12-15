@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Bell, Coins, Gift, Plus, Settings, Trophy } from 'lucide-react-native';
+import { Coins, Gift, Plus, Settings, Trophy } from 'lucide-react-native';
 import { ModeCardShine } from '@/components/ui/mode-card-shine';
 import { HomeThemeBackground } from '@/components/ui/home-theme-background';
 import {
@@ -240,10 +240,6 @@ export default function HomeDashboardScreen() {
                   <Gift size={19} color="#F6D991" strokeWidth={2.3} />
                   <View className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full border border-[#211F1B] bg-[#D8463D]" />
                 </Pressable>
-                <View className="relative mx-1 h-9 w-9 items-center justify-center rounded-full border border-[#8F6C35] bg-[#211F1B]/95 shadow-sm shadow-black">
-                  <Bell size={19} color="#F6D991" strokeWidth={2.3} />
-                  <View className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full border border-[#211F1B] bg-[#D8463D]" />
-                </View>
                 <Pressable
                   onPress={() => router.push('/settings')}
                   accessibilityRole="button"

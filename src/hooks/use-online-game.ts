@@ -24,6 +24,7 @@ import type {
   StoredRoomCredentials,
 } from '@/services/multiplayer/supabase-rooms';
 import { supabase } from '@/services/supabase/client';
+import { haptics } from '@/utils/haptics';
 
 const SESSION_STORAGE_KEY = '@xo-arena/online-session';
 const HEARTBEAT_INTERVAL_MS = 20_000;
@@ -623,6 +624,7 @@ export function useOnlineGame() {
       setErrorMessage(null);
       try {
         const result = await makeMove(credentials.roomCode, index);
+        void haptics.validMove();
         const channel = channelRef.current;
         updateGame(() =>
           channel

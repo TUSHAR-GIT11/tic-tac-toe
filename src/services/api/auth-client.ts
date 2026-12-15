@@ -176,32 +176,6 @@ export async function signOut(): Promise<void> {
   }
 }
 
-export async function requestPasswordReset(
-  email: string
-): Promise<{ message: string }> {
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: Linking.createURL('auth/reset-password'),
-  });
-  if (error) {
-    throw error;
-  }
-  return {
-    message: 'If an account exists for that email, a reset link has been sent.',
-  };
-}
-
-export async function resetPassword(password: string): Promise<{ message: string }> {
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) {
-    throw error;
-  }
-  const { error: signOutError } = await supabase.auth.signOut();
-  if (signOutError) {
-    throw signOutError;
-  }
-  return { message: 'Password updated successfully.' };
-}
-
 export async function updateCurrentUserEmail(email: string): Promise<void> {
   const normalizedEmail = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {

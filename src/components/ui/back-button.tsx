@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react-native';
-import { Pressable } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 
 type BackButtonProps = {
   onPress: () => void;

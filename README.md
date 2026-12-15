@@ -2,7 +2,7 @@
 
 ## Supabase authentication setup
 
-The app uses Supabase Auth for signup, sign-in, password recovery, and session
+The app uses Supabase Auth for signup, sign-in, and session
 persistence. Expo SecureStore persists native sessions. Profile, game history,
 game stats, AI game results, and online multiplayer use Supabase. Multiplayer
 rooms and moves are validated by database RPCs; private Realtime channels use
@@ -26,9 +26,9 @@ app.
    The anon/publishable key is intended for client use. Never put a Supabase
    service-role key in the app.
 5. In Supabase Dashboard → Authentication → URL Configuration, allow the
-   app's `tictactoeapp://auth/login` and `tictactoeapp://auth/reset-password`
-   redirect URLs. Also allow the Expo development redirect URL returned by
-   `Linking.createURL` when testing in Expo Go. Email changes use the existing
+   app's `tictactoeapp://auth/login` redirect URL. Also allow the Expo
+   development redirect URL returned by `Linking.createURL` when testing in
+   Expo Go. Email changes use the existing
    `auth/login` callback and require email confirmation to be enabled in Supabase
    Auth; the current account email remains in use until the confirmation link is
    completed.

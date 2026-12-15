@@ -1,5 +1,6 @@
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 import { LogOut } from 'lucide-react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 
 type ExitMatchConfirmationCardProps = {
   visible: boolean;

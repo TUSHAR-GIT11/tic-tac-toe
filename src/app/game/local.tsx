@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Animated,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -16,6 +15,9 @@ import { TicTacToeBoard } from '@/components/game/tic-tac-toe-board';
 import { CelebrationCard } from '@/components/game/celebration-card';
 import { ExitMatchConfirmationCard } from '@/components/game/exit-match-confirmation-card';
 import { useWinAnimationDelay } from '@/hooks/use-win-animation-delay';
+import { useGameResultHaptics } from '@/hooks/use-game-result-haptics';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
+import { haptics } from '@/utils/haptics';
 import type {
   BoardCell,
   PlayerMark,
@@ -57,6 +59,10 @@ export default function LocalGameScreen() {
   const [turnPulse] = useState(() => new Animated.Value(0));
   const winner = getWinner(board);
   const isDraw = !winner && board.every((cell) => cell !== null);
+  useGameResultHaptics(
+    isDraw ? 'draw' : winner ? 'win' : null,
+    winner || isDraw ? `pass-and-play:${gameNumber}` : null
+  );
   const isWinAnimationComplete = useWinAnimationDelay(
     winner,
     `${gameNumber}:${board.join('')}`
@@ -92,6 +98,7 @@ export default function LocalGameScreen() {
     const nextBoard = [...board];
     nextBoard[index] = currentPlayer;
     setBoard(nextBoard);
+    void haptics.validMove();
 
     if (!getWinner(nextBoard) && nextBoard.some((cell) => cell === null)) {
       setCurrentPlayer(currentPlayer === 'X' ? 'O' : 'X');

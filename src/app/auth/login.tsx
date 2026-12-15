@@ -366,15 +366,6 @@ export default function LoginScreen() {
                     </View>
                   </View>
 
-                  <View className="mt-3 items-end">
-                    <Link href="/auth/forgot-password" asChild>
-                      <Pressable className="py-1">
-                        <Text className="text-[13px] font-bold text-[#F6D991]">
-                          Forgot password?
-                        </Text>
-                      </Pressable>
-                    </Link>
-                  </View>
                 </>
               )}
 

@@ -20,6 +20,7 @@ import { ArcadeTheme } from '@/constants/theme';
 import { signOut } from '@/services/api/auth-client';
 import { AccountDataButton } from '@/components/settings/delete-account-button';
 import { AccountDeletionModal } from '@/components/settings/account-deletion-modal';
+import { setHapticsEnabled } from '@/utils/haptics';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -138,7 +139,16 @@ export default function SettingsScreen() {
                 <Vibrate size={20} color="#F6D991" strokeWidth={2.1} />
               </View>
               <Text className="ml-3 flex-1 text-[15px] font-extrabold text-[#F5EBD8]">Vibration</Text>
-              <Switch value={vibrationEnabled} onValueChange={(value) => updatePreference('@tictactoe/vibration-enabled', value, setVibrationEnabled)} accessibilityLabel="Vibration" trackColor={{ false: '#665638', true: '#8F6C35' }} thumbColor={vibrationEnabled ? '#F6D991' : '#BBAE95'} />
+              <Switch
+                value={vibrationEnabled}
+                onValueChange={(value) => {
+                  setVibrationEnabled(value);
+                  setHapticsEnabled(value);
+                }}
+                accessibilityLabel="Vibration"
+                trackColor={{ false: '#665638', true: '#8F6C35' }}
+                thumbColor={vibrationEnabled ? '#F6D991' : '#BBAE95'}
+              />
             </View>
 
             <Pressable

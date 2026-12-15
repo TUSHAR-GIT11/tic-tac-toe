@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
   Modal,
-  Pressable,
   Text,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { Coins, Handshake, Sparkles, Trophy } from 'lucide-react-native';
 import type { PlayerMark } from '@/components/game/tic-tac-toe-board';
 
@@ -44,8 +44,8 @@ export function CelebrationCard({
   primaryDisabled = false,
   secondaryAction,
 }: CelebrationCardProps) {
-  const opacity = useRef(new Animated.Value(0)).current;
-  const scale = useRef(new Animated.Value(0.88)).current;
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [scale] = useState(() => new Animated.Value(0.88));
 
   useEffect(() => {
     if (!visible) {

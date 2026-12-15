@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Pressable,
   ScrollView,
   Text,
   View,
@@ -27,6 +26,9 @@ import { MysteryGiftUnlockCelebration } from '@/components/wallet/mystery-gift-u
 import { WinStreakUnlockCelebration } from '@/components/wallet/win-streak-unlock-celebration';
 import { useWinAnimationDelay } from '@/hooks/use-win-animation-delay';
 import { useRewardUnlockSound } from '@/hooks/use-reward-unlock-sound';
+import { useGameResultHaptics } from '@/hooks/use-game-result-haptics';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
+import { haptics, type GameResultFeedback } from '@/utils/haptics';
 import type {
   BoardCell,
   PlayerMark,
@@ -108,6 +110,10 @@ export default function AiGameScreen() {
   const [retryMove, setRetryMove] = useState<number | null>(null);
   const [coinsAwarded, setCoinsAwarded] = useState(0);
   const [completedGameId, setCompletedGameId] = useState<string | null>(null);
+  const [confirmedResult, setConfirmedResult] = useState<{
+    gameId: string;
+    result: GameResultFeedback;
+  } | null>(null);
   const [gameRewardDetails, setGameRewardDetails] =
     useState<AiGameRewardDetails | null>(null);
   const [mysteryGiftUnlockedFor, setMysteryGiftUnlockedFor] = useState<
@@ -128,6 +134,10 @@ export default function AiGameScreen() {
   const gameGeneration = useRef(0);
   const winner = getWinner(board);
   const isDraw = !winner && board.every((cell) => cell !== null);
+  useGameResultHaptics(
+    confirmedResult?.result ?? null,
+    confirmedResult?.gameId ?? null
+  );
   const completedMatchKey =
     completedGameId !== null ? `${gameNumber}:${completedGameId}` : null;
   const isMysteryGiftUnlocked =
@@ -246,6 +256,7 @@ export default function AiGameScreen() {
     setRetryMove(null);
     setCoinsAwarded(0);
     setCompletedGameId(null);
+    setConfirmedResult(null);
     setGameRewardDetails(null);
     setMysteryGiftUnlockedFor(null);
     setMysteryGiftStatusLoadedFor(null);
@@ -317,6 +328,7 @@ export default function AiGameScreen() {
       if (generation !== gameGeneration.current) {
         return;
       }
+      void haptics.validMove();
 
       const aiResponded = state.board.some(
         (cell, cellIndex) =>
@@ -339,6 +351,17 @@ export default function AiGameScreen() {
       setCoinsAwarded(state.coinsAwarded);
       setCompletedGameId(state.gameId);
       setSecondChancePending(state.awaitingSecondChance);
+      const finalWinner = getWinner(state.board);
+      if (
+        state.gameId &&
+        !state.awaitingSecondChance &&
+        (finalWinner || state.board.every(Boolean))
+      ) {
+        setConfirmedResult({
+          gameId: state.gameId,
+          result: finalWinner === 'X' ? 'win' : finalWinner === 'O' ? 'loss' : 'draw',
+        });
+      }
       setSecondChanceMessage(null);
       setRetryMove(null);
     } catch (error) {
@@ -393,6 +416,16 @@ export default function AiGameScreen() {
       setCoinsAwarded(result.state.coinsAwarded);
       setCompletedGameId(result.state.gameId);
       setSecondChancePending(false);
+      const finalWinner = getWinner(result.state.board);
+      if (
+        result.state.gameId &&
+        (finalWinner || result.state.board.every(Boolean))
+      ) {
+        setConfirmedResult({
+          gameId: result.state.gameId,
+          result: finalWinner === 'X' ? 'win' : finalWinner === 'O' ? 'loss' : 'draw',
+        });
+      }
       setSecondChanceMessage(null);
       setRetryMove(null);
       secondChanceActionId.current = null;

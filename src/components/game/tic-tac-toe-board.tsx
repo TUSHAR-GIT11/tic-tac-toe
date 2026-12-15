@@ -7,6 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import { haptics } from '@/utils/haptics';
 
 export type PlayerMark = 'X' | 'O';
 export type BoardCell = PlayerMark | null;
@@ -363,18 +364,23 @@ export function TicTacToeBoard({
               <Pressable
                 key={index}
                 onPress={() => {
-                  if (!disabled && mark === null) {
-                    localMoveSound.current = { index, at: Date.now() };
-                    playMoveSound();
+                  if (disabled) return;
+                  if (mark !== null) {
+                    void haptics.invalidMove();
+                    return;
                   }
+                  localMoveSound.current = { index, at: Date.now() };
+                  playMoveSound();
                   onCellPress(index);
                 }}
-                disabled={disabled || mark !== null}
+                disabled={disabled}
                 accessibilityRole="button"
                 accessibilityLabel={`Row ${row + 1}, column ${column + 1}${
                   mark ? `, ${mark}` : ', empty'
                 }`}
-                onPressIn={() => setPressedCell(index)}
+                onPressIn={() => {
+                  if (mark === null) setPressedCell(index);
+                }}
                 onPressOut={() => setPressedCell(null)}
                 style={
                   pressedCell === index && !disabled
