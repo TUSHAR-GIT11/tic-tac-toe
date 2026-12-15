@@ -355,10 +355,7 @@ export default function HomeDashboardScreen() {
 
             <View className="absolute left-0 top-[20px] z-10 w-[53%]">
               <Text className="text-[21px] font-black leading-[23px] tracking-[-0.6px] text-[#F5EBD8]">
-                TIC TAC
-              </Text>
-              <Text className="text-[21px] font-black leading-[23px] tracking-[-0.6px] text-[#F6D991]">
-                SHOWDOWN
+                XO <Text className="text-[#F6D991]">QUEST</Text>
               </Text>
               <Text className="mt-2 text-[10px] font-medium leading-4 text-[#C6B895]">
                 Watch the winning line take shape.
