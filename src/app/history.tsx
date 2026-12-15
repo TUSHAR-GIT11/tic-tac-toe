@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { BackButton } from '@/components/ui/back-button';

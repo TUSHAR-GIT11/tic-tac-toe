@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Pressable,
   Text,
   View,
   type ViewStyle,
 } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { haptics } from '@/utils/haptics';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 
 export type PlayerMark = 'X' | 'O';
 export type BoardCell = PlayerMark | null;
@@ -363,6 +363,7 @@ export function TicTacToeBoard({
             return (
               <Pressable
                 key={index}
+                hapticOnPress={false}
                 onPress={() => {
                   if (disabled) return;
                   if (mark !== null) {

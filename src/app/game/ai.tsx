@@ -847,6 +847,8 @@ export default function AiGameScreen() {
         winnerLabel={isDraw ? 'Both players' : winner === 'X' ? 'You' : 'AI'}
         winnerMark={winner ?? 'X'}
         isDraw={isDraw}
+        result={isDraw ? 'draw' : winner ? (winner === 'X' ? 'win' : 'loss') : undefined}
+        resultKey={completedGameId}
         coinsAwarded={
           currentGameRewardDetails?.breakdown?.baseReward ?? coinsAwarded
         }

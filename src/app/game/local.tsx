@@ -304,6 +304,8 @@ export default function LocalGameScreen() {
         winnerLabel={isDraw ? 'Both players' : winner ? `Player ${winner}` : 'Player'}
         winnerMark={winner ?? 'X'}
         isDraw={isDraw}
+        result={isDraw ? 'draw' : winner ? 'win' : undefined}
+        resultKey={`pass-and-play:${gameNumber}`}
         message={
           isDraw
             ? 'Neither player found a winning line. Ready for another round?'
