@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Modal,
   Pressable,
   Text,
   View,
 } from 'react-native';
-import { Handshake, Sparkles, Trophy } from 'lucide-react-native';
+import { Coins, Handshake, Sparkles, Trophy } from 'lucide-react-native';
 import type { PlayerMark } from '@/components/game/tic-tac-toe-board';
 
 type CelebrationCardProps = {
@@ -16,6 +17,9 @@ type CelebrationCardProps = {
   winnerMark: PlayerMark;
   isDraw?: boolean;
   message: string;
+  coinsAwarded?: number;
+  isCoinRewardLoading?: boolean;
+  coinRewardError?: string | null;
   primaryLabel: string;
   onPrimaryPress: () => void;
   primaryDisabled?: boolean;
@@ -32,6 +36,9 @@ export function CelebrationCard({
   winnerMark,
   isDraw = false,
   message,
+  coinsAwarded,
+  isCoinRewardLoading = false,
+  coinRewardError = null,
   primaryLabel,
   onPrimaryPress,
   primaryDisabled = false,
@@ -67,10 +74,10 @@ export function CelebrationCard({
   }, [opacity, scale, visible]);
 
   const markClass = isDraw
-    ? 'border-[#C79A61] bg-[#F3DEB2] text-[#8B5030]'
+    ? 'border-[#78613A] bg-[#29251C] text-[#CFA65A]'
     : winnerMark === 'X'
-      ? 'border-[#A23B27] bg-[#F3D2C0] text-[#A23B27]'
-      : 'border-[#5A7A43] bg-[#E6EBCF] text-[#5A7A43]';
+      ? 'border-[#F6D991] bg-[#29251C] text-[#F6D991]'
+      : 'border-[#FFEBC2] bg-[#29251C] text-[#FFEBC2]';
 
   return (
     <Modal
@@ -82,33 +89,33 @@ export function CelebrationCard({
     >
       <View
         className="flex-1 items-center justify-center px-6"
-        style={{ backgroundColor: 'rgba(37, 18, 8, 0.76)' }}
+        style={{ backgroundColor: 'rgba(12, 10, 7, 0.82)' }}
         accessibilityViewIsModal
       >
         <Animated.View
-          className="w-full max-w-[360px] rounded-[30px] border-[3px] border-[#4A2A18] bg-[#F3DEB2] p-3 shadow-2xl shadow-[#120B07]"
+          className="w-full max-w-[360px] rounded-[30px] border-[3px] border-[#78613A] bg-[#171817] p-3 shadow-2xl shadow-black"
           style={{
             opacity,
             transform: [{ scale }],
           }}
         >
-          <View className="relative items-center overflow-hidden rounded-[23px] border-2 border-[#C98A55] bg-[#FFF7DF] px-5 pb-5 pt-6">
-            <View className="absolute -right-8 -top-9 h-24 w-24 rounded-full border-[12px] border-[#F2D7A3]/60" />
-            <View className="absolute -bottom-12 -left-8 h-24 w-24 rounded-full border-[12px] border-[#E6EBCF]/70" />
+          <View className="relative items-center overflow-hidden rounded-[23px] border-2 border-[#CFA65A] bg-[#211F1B] px-5 pb-5 pt-6">
+            <View className="absolute -right-8 -top-9 h-24 w-24 rounded-full border-[12px] border-[#CFA65A]/20" />
+            <View className="absolute -bottom-12 -left-8 h-24 w-24 rounded-full border-[12px] border-[#F6D991]/10" />
 
             <View className="mb-3 flex-row items-center">
-              <Sparkles size={16} color="#BE7B3F" strokeWidth={2.5} />
-              <Text className="mx-2 text-[10px] font-black uppercase tracking-[2px] text-[#8B5030]">
+              <Sparkles size={16} color="#F6D991" strokeWidth={2.5} />
+              <Text className="mx-2 text-[10px] font-black uppercase tracking-[2px] text-[#CFA65A]">
                 Match complete
               </Text>
-              <Sparkles size={16} color="#BE7B3F" strokeWidth={2.5} />
+              <Sparkles size={16} color="#F6D991" strokeWidth={2.5} />
             </View>
 
             <View
               className={`mb-4 h-[82px] w-[82px] items-center justify-center rounded-full border-[3px] ${markClass}`}
             >
               {isDraw ? (
-                <Handshake size={38} color="#8B5030" strokeWidth={2.2} />
+                <Handshake size={38} color="#CFA65A" strokeWidth={2.2} />
               ) : (
                 <Text className="text-[42px] font-black">{winnerMark}</Text>
               )}
@@ -116,36 +123,59 @@ export function CelebrationCard({
 
             <Text
               accessibilityRole="header"
-              className="text-center text-[26px] font-black tracking-[-0.5px] text-[#412718]"
+              className="text-center text-[26px] font-black tracking-[-0.5px] text-[#F5EBD8]"
             >
               {headline}
             </Text>
 
-            <View className="mt-2 flex-row items-center rounded-full border border-[#E5C58D] bg-[#F3DEB2] px-3 py-1.5">
+            <View className="mt-2 flex-row items-center rounded-full border border-[#78613A] bg-[#29251C] px-3 py-1.5">
               {isDraw ? (
-                <Handshake size={15} color="#8B5030" strokeWidth={2.2} />
+                <Handshake size={15} color="#CFA65A" strokeWidth={2.2} />
               ) : (
-                <Trophy size={15} color="#8B5030" strokeWidth={2.4} />
+                <Trophy size={15} color="#F6D991" strokeWidth={2.4} />
               )}
-              <Text className="ml-1.5 text-xs font-extrabold text-[#704827]">
+              <Text className="ml-1.5 text-xs font-extrabold text-[#F6D991]">
                 {isDraw ? 'A well-matched game' : `${winnerLabel} · ${winnerMark}`}
               </Text>
             </View>
 
-            <Text className="mt-3 text-center text-sm font-medium leading-5 text-[#806044]">
+            <Text className="mt-3 text-center text-sm font-medium leading-5 text-[#BBAE95]">
               {message}
             </Text>
+
+            {isCoinRewardLoading ? (
+              <View className="mt-3 flex-row items-center rounded-full border border-[#78613A] bg-[#29251C] px-3 py-2">
+                <ActivityIndicator size="small" color="#F6D991" />
+                <Text className="ml-2 text-xs font-bold text-[#F6D991]">
+                  Loading coin reward...
+                </Text>
+              </View>
+            ) : coinRewardError ? (
+              <Text
+                accessibilityRole="alert"
+                className="mt-3 text-center text-xs font-semibold text-[#F0A995]"
+              >
+                {coinRewardError}
+              </Text>
+            ) : coinsAwarded !== undefined && coinsAwarded > 0 ? (
+              <View className="mt-3 flex-row items-center rounded-full border border-[#8F6C35] bg-[#CFA65A]/15 px-3 py-2">
+                <Coins size={17} color="#F6D991" strokeWidth={2.4} />
+                <Text className="ml-2 text-sm font-extrabold text-[#F6D991]">
+                  +{coinsAwarded} coins earned
+                </Text>
+              </View>
+            ) : null}
           </View>
 
           <Pressable
             onPress={onPrimaryPress}
             disabled={primaryDisabled}
             accessibilityRole="button"
-            className={`mt-3 h-12 items-center justify-center rounded-2xl border-2 border-[#4A2A18] bg-[#8B5030] ${
-              primaryDisabled ? 'opacity-50' : 'active:bg-[#71401F]'
+            className={`mt-3 h-12 items-center justify-center rounded-2xl border-2 border-[#8F6426] bg-[#CFA65A] ${
+              primaryDisabled ? 'opacity-50' : 'active:bg-[#B98A3F]'
             }`}
           >
-            <Text className="text-sm font-extrabold tracking-wide text-[#FFF7DF]">
+            <Text className="text-sm font-extrabold tracking-wide text-[#17140E]">
               {primaryLabel}
             </Text>
           </Pressable>
@@ -154,9 +184,9 @@ export function CelebrationCard({
             <Pressable
               onPress={secondaryAction.onPress}
               accessibilityRole="button"
-              className="mt-2 h-11 items-center justify-center rounded-2xl border-2 border-[#C79A61] bg-[#F3DEB2] active:bg-[#E5C58D]"
+              className="mt-2 h-11 items-center justify-center rounded-2xl border border-[#78613A] bg-[#29251C] active:bg-[#332B1D]"
             >
-              <Text className="text-sm font-bold text-[#704827]">
+              <Text className="text-sm font-bold text-[#F6D991]">
                 {secondaryAction.label}
               </Text>
             </Pressable>

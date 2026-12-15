@@ -4,11 +4,13 @@ import { Pressable } from 'react-native';
 type BackButtonProps = {
   onPress: () => void;
   accessibilityLabel?: string;
+  compact?: boolean;
 };
 
 export function BackButton({
   onPress,
   accessibilityLabel = 'Back',
+  compact = false,
 }: BackButtonProps) {
   return (
     <Pressable
@@ -16,9 +18,17 @@ export function BackButton({
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      className="h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#4A2A18] bg-[#F3DEB2] shadow-md shadow-[#2A160D] active:scale-95 active:bg-[#E5C58D]"
+      className={`items-center justify-center ${
+        compact
+          ? 'h-9 w-9 rounded-xl border border-[#78613A] bg-[#211F1B]/90 active:bg-[#332B1D]'
+          : 'h-12 w-12 rounded-2xl border-2 border-[#4A2A18] bg-[#F3DEB2] shadow-md shadow-[#2A160D] active:scale-95 active:bg-[#E5C58D]'
+      }`}
     >
-      <ArrowLeft size={22} color="#704827" strokeWidth={2.5} />
+      <ArrowLeft
+        size={compact ? 20 : 22}
+        color={compact ? '#F6D991' : '#704827'}
+        strokeWidth={compact ? 2 : 2.5}
+      />
     </Pressable>
   );
 }

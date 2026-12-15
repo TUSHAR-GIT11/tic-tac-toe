@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  ImageBackground,
   Pressable,
   Text,
   TextInput,
@@ -10,8 +9,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { signIn } from '@/services/api/auth-client';
 import { KeyboardScrollView } from '@/components/ui/keyboard-scroll-view';
+import { HomeThemeBackground } from '@/components/ui/home-theme-background';
+import { ArcadeTheme } from '@/constants/theme';
 
 function AnimatedMark({ mark, delay }: { mark: string; delay: number }) {
   const [movement] = useState(() => new Animated.Value(0));
@@ -41,7 +43,7 @@ function AnimatedMark({ mark, delay }: { mark: string; delay: number }) {
   return (
     <Animated.Text
       className={`text-[31px] font-black ${
-        mark === 'X' ? 'text-[#A23B27]' : 'text-[#5A7A43]'
+        mark === 'X' ? 'text-[#F6D991]' : 'text-[#FFEBC2]'
       }`}
       style={{
         transform: [
@@ -71,7 +73,7 @@ function AnimatedMark({ mark, delay }: { mark: string; delay: number }) {
   );
 }
 
-function WoodenBoard() {
+function ArcadeBoard() {
   const marks = ['X', null, 'O', null, 'X', null, 'O', null, 'X'];
   const [pulse] = useState(() => new Animated.Value(0));
 
@@ -96,10 +98,10 @@ function WoodenBoard() {
   }, [pulse]);
 
   return (
-    <View className="h-[218px] w-[218px] items-center justify-center rounded-[34px] border-[5px] border-[#4A2A18] bg-[#9B5C32] shadow-2xl shadow-[#2A160D]">
+    <View className="h-[218px] w-[218px] items-center justify-center rounded-[34px] border-[3px] border-[#78613A] bg-[#211F1B] shadow-2xl shadow-black">
       <Animated.View
         pointerEvents="none"
-        className="absolute inset-[2px] rounded-[29px] border-2 border-[#FFE2A3]"
+        className="absolute inset-[2px] rounded-[29px] border-2 border-[#F6D991]"
         style={{
           opacity: pulse.interpolate({
             inputRange: [0, 1],
@@ -107,13 +109,13 @@ function WoodenBoard() {
           }),
         }}
       />
-      <View className="absolute left-3 right-3 top-4 h-1 rounded-full bg-[#C98A55]/70" />
-      <View className="absolute bottom-4 left-8 h-1 w-28 rotate-[-2deg] rounded-full bg-[#60381F]/40" />
-      <View className="h-[168px] w-[168px] flex-row flex-wrap rounded-[22px] border-[3px] border-[#5A341D] bg-[#F2D7A3] p-2 shadow-lg shadow-[#4A2A18]">
+      <View className="absolute left-3 right-3 top-4 h-1 rounded-full bg-[#CFA65A]/70" />
+      <View className="absolute bottom-4 left-8 h-1 w-28 rotate-[-2deg] rounded-full bg-[#78613A]/40" />
+      <View className="h-[168px] w-[168px] flex-row flex-wrap rounded-[22px] border-2 border-[#8F6C35] bg-[#181711] p-2 shadow-lg shadow-black">
         {marks.map((mark, index) => (
           <View
             key={index}
-            className="h-[48px] w-[48px] items-center justify-center border-[#BE7B3F]"
+            className="h-[48px] w-[48px] items-center justify-center border-[#78613A]"
             style={{
               borderRightWidth: index % 3 === 2 ? 0 : 2,
               borderBottomWidth: index >= 6 ? 0 : 2,
@@ -186,16 +188,16 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#4A2C1C]" edges={['top', 'bottom']}>
-      <ImageBackground
-        source={require('../../../assets/images/login-wood-background.jpg')}
-        resizeMode="cover"
-        style={{ flex: 1 }}
+    <SafeAreaView
+      className="flex-1"
+      edges={['top', 'bottom']}
+      style={{ backgroundColor: ArcadeTheme.backgroundDeep }}
+    >
+      <View
+        className="flex-1 overflow-hidden"
+        style={{ backgroundColor: ArcadeTheme.background }}
       >
-        <View
-          className="flex-1"
-          style={{ backgroundColor: 'rgba(37, 18, 8, 0.28)' }}
-        >
+        <HomeThemeBackground />
           <KeyboardScrollView
             revealRef={submitRef}
             showsVerticalScrollIndicator={false}
@@ -206,57 +208,57 @@ export default function LoginScreen() {
           <View className="w-full max-w-md self-center">
             <View className="mb-6 items-center">
               <View className="mb-5">
-                <WoodenBoard />
+                <ArcadeBoard />
               </View>
 
-              <Text className="text-center text-[35px] font-black leading-[42px] tracking-[-1.6px] text-[#FFF1CE]">
+              <Text className="text-center text-[35px] font-black leading-[42px] tracking-[-1.6px] text-[#F5EBD8]">
                 Welcome back.
               </Text>
-              <Text className="mt-1 text-center text-[14px] font-medium leading-5 text-[#DEC49A]">
+              <Text className="mt-1 text-center text-[14px] font-medium leading-5 text-[#BBAE95]">
                 Sign in and make your next move.
               </Text>
             </View>
 
-            <View className="rounded-[28px] border-[3px] border-[#4A2A18] bg-[#F3DEB2] px-5 pb-5 pt-5 shadow-2xl shadow-[#2A160D]">
+            <View className="rounded-[28px] border-2 border-[#78613A] bg-[#211F1B]/95 px-5 pb-5 pt-5 shadow-2xl shadow-black">
               <View className="mb-5 flex-row items-center justify-center">
                 <View className="flex-row items-center">
                   <View
                     className={`h-7 w-7 items-center justify-center rounded-full border ${
                       isPasswordStep
-                        ? 'border-[#8B5030] bg-transparent'
-                        : 'border-[#8B5030] bg-[#8B5030]'
+                        ? 'border-[#8F6C35] bg-transparent'
+                        : 'border-[#CFA65A] bg-[#CFA65A]'
                     }`}
                   >
                     <Text
                       className={`text-[12px] font-bold ${
-                        isPasswordStep ? 'text-[#8B5030]' : 'text-white'
+                        isPasswordStep ? 'text-[#CFA65A]' : 'text-[#17140E]'
                       }`}
                     >
                       1
                     </Text>
                   </View>
-                  <Text className="ml-2 text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#704827]">
+                  <Text className="ml-2 text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#BBAE95]">
                     Email
                   </Text>
                 </View>
-                <View className="mx-3 h-[2px] w-8 bg-[#C79A61]" />
+                <View className="mx-3 h-[2px] w-8 bg-[#78613A]" />
                 <View className="flex-row items-center">
                   <View
                     className={`h-7 w-7 items-center justify-center rounded-full border ${
                       isPasswordStep
-                        ? 'border-[#8B5030] bg-[#8B5030]'
-                        : 'border-[#C79A61] bg-transparent'
+                        ? 'border-[#CFA65A] bg-[#CFA65A]'
+                        : 'border-[#78613A] bg-transparent'
                     }`}
                   >
                     <Text
                       className={`text-[12px] font-bold ${
-                        isPasswordStep ? 'text-white' : 'text-[#8B5030]'
+                        isPasswordStep ? 'text-[#17140E]' : 'text-[#BBAE95]'
                       }`}
                     >
                       2
                     </Text>
                   </View>
-                  <Text className="ml-2 text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#704827]">
+                  <Text className="ml-2 text-[10px] font-extrabold uppercase tracking-[1.5px] text-[#BBAE95]">
                     Password
                   </Text>
                 </View>
@@ -264,22 +266,22 @@ export default function LoginScreen() {
 
               {!isPasswordStep ? (
                 <View>
-                  <Text className="mb-2 ml-1 text-[11px] font-extrabold uppercase tracking-[1.6px] text-[#704827]">
+                  <Text className="mb-2 ml-1 text-[11px] font-extrabold uppercase tracking-[1.6px] text-[#CFA65A]">
                     Email
                   </Text>
-                  <View className="h-[54px] flex-row items-center rounded-2xl border-2 border-[#C79A61] bg-[#FFF7DF] px-4">
-                    <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border border-[#A7673B] bg-[#E5C58D]">
-                      <Text className="text-[15px] font-black text-[#704827]">@</Text>
+                  <View className="h-[54px] flex-row items-center rounded-2xl border border-[#78613A] bg-[#171817] px-4">
+                    <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border border-[#8F6C35] bg-[#29251C]">
+                      <Text className="text-[15px] font-black text-[#F6D991]">@</Text>
                     </View>
                     <TextInput
-                      className="h-full flex-1 text-[15px] font-medium text-[#412718]"
+                      className="h-full flex-1 text-[15px] font-medium text-[#F5EBD8]"
                       value={email}
                       onChangeText={(value) => {
                         setEmail(value);
                         setErrorMessage(null);
                       }}
                       placeholder="you@example.com"
-                      placeholderTextColor="#A78A67"
+                      placeholderTextColor="#8C806A"
                       keyboardType="email-address"
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -295,7 +297,7 @@ export default function LoginScreen() {
                 <>
                   <View className="mb-4 flex-row items-center justify-between">
                     <Text
-                      className="mr-3 flex-1 text-[14px] font-medium text-[#704827]"
+                      className="mr-3 flex-1 text-[14px] font-medium text-[#F5EBD8]"
                       numberOfLines={1}
                     >
                       {email.trim()}
@@ -308,33 +310,33 @@ export default function LoginScreen() {
                       }}
                       accessibilityRole="button"
                       accessibilityLabel="Change email address"
-                      className="rounded-xl border-2 border-[#A7673B] px-3 py-2"
+                      className="rounded-xl border border-[#8F6C35] px-3 py-2"
                     >
-                      <Text className="text-[12px] font-bold text-[#8B5030]">
+                      <Text className="text-[12px] font-bold text-[#F6D991]">
                         Change
                       </Text>
                     </Pressable>
                   </View>
 
                   <View>
-                    <Text className="mb-2 ml-1 text-[11px] font-extrabold uppercase tracking-[1.6px] text-[#704827]">
+                    <Text className="mb-2 ml-1 text-[11px] font-extrabold uppercase tracking-[1.6px] text-[#CFA65A]">
                       Password
                     </Text>
-                    <View className="h-[54px] flex-row items-center rounded-2xl border-2 border-[#C79A61] bg-[#FFF7DF] px-4">
-                      <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border border-[#A7673B] bg-[#E5C58D]">
-                        <Text className="text-[13px] font-black text-[#704827]">
+                    <View className="h-[54px] flex-row items-center rounded-2xl border border-[#78613A] bg-[#171817] px-4">
+                      <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border border-[#8F6C35] bg-[#29251C]">
+                        <Text className="text-[13px] font-black text-[#F6D991]">
                           ••
                         </Text>
                       </View>
                       <TextInput
-                        className="h-full flex-1 text-[15px] font-medium text-[#412718]"
+                        className="h-full flex-1 text-[15px] font-medium text-[#F5EBD8]"
                         value={password}
                         onChangeText={(value) => {
                           setPassword(value);
                           setErrorMessage(null);
                         }}
                         placeholder="Enter your password"
-                        placeholderTextColor="#A78A67"
+                        placeholderTextColor="#8C806A"
                         autoCapitalize="none"
                         autoCorrect={false}
                         secureTextEntry={!passwordVisible}
@@ -355,9 +357,11 @@ export default function LoginScreen() {
                         }
                         className="ml-2 rounded-lg px-2 py-2"
                       >
-                        <Text className="text-[11px] font-bold uppercase tracking-[0.8px] text-[#8B5030]">
-                          {passwordVisible ? 'Hide' : 'Show'}
-                        </Text>
+                        {passwordVisible ? (
+                          <EyeOff size={19} color="#F6D991" strokeWidth={2.2} />
+                        ) : (
+                          <Eye size={19} color="#F6D991" strokeWidth={2.2} />
+                        )}
                       </Pressable>
                     </View>
                   </View>
@@ -365,7 +369,7 @@ export default function LoginScreen() {
                   <View className="mt-3 items-end">
                     <Link href="/auth/forgot-password" asChild>
                       <Pressable className="py-1">
-                        <Text className="text-[13px] font-bold text-[#8B5030]">
+                        <Text className="text-[13px] font-bold text-[#F6D991]">
                           Forgot password?
                         </Text>
                       </Pressable>
@@ -375,8 +379,8 @@ export default function LoginScreen() {
               )}
 
               {errorMessage && (
-                <View className="mt-3 rounded-2xl border-2 border-[#B77A65] bg-[#F3D2C0] px-4 py-3">
-                  <Text className="text-[13px] leading-5 text-[#8A2F24]">
+                <View className="mt-3 rounded-2xl border border-[#8A5E43] bg-[#2D2218] px-4 py-3">
+                  <Text className="text-[13px] leading-5 text-[#F3D2C0]">
                     {errorMessage}
                   </Text>
                 </View>
@@ -394,14 +398,14 @@ export default function LoginScreen() {
                 disabled={isLoading}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: isLoading }}
-                className={`mt-4 h-[56px] flex-row items-center justify-center rounded-2xl border-2 border-[#4A2A18] bg-[#8B5030] shadow-lg shadow-[#4A2A18] ${
-                  isLoading ? 'opacity-70' : 'active:bg-[#71401F]'
+                className={`mt-4 h-[56px] flex-row items-center justify-center rounded-2xl border-2 border-[#8F6426] bg-[#CFA65A] shadow-lg shadow-black ${
+                  isLoading ? 'opacity-70' : 'active:bg-[#B98A3F]'
                 }`}
               >
                 {isLoading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color="#17140E" />
                 ) : (
-                  <Text className="text-[16px] font-black tracking-[0.4px] text-white">
+                  <Text className="text-[16px] font-black tracking-[0.4px] text-[#17140E]">
                     {isPasswordStep ? 'Sign in to play' : 'Next'}
                   </Text>
                 )}
@@ -409,12 +413,12 @@ export default function LoginScreen() {
             </View>
 
             <View className="mt-6 flex-row items-center justify-center">
-              <Text className="text-[13px] font-medium text-[#DEC49A]">
+              <Text className="text-[13px] font-medium text-[#BBAE95]">
                 New player?
               </Text>
               <Link href="/auth/signup" asChild>
                 <Pressable className="ml-1.5 rounded-lg px-1 py-1">
-                  <Text className="text-[13px] font-black text-[#FFF1CE]">
+                  <Text className="text-[13px] font-black text-[#F6D991]">
                     Create account
                   </Text>
                 </Pressable>
@@ -423,8 +427,7 @@ export default function LoginScreen() {
           </View>
           </View>
           </KeyboardScrollView>
-        </View>
-      </ImageBackground>
+      </View>
     </SafeAreaView>
   );
 }

@@ -16,11 +16,48 @@ const WINNING_LINES = [
 
 const MOVE_ORDER = [4, 0, 2, 6, 8, 1, 3, 5, 7];
 
+export type AiDifficulty = 'easy' | 'medium' | 'hard';
+
 export function getWinner(board: readonly BoardCell[]): PlayerMark | null {
   for (const [first, second, third] of WINNING_LINES) {
     const mark = board[first];
     if (mark && mark === board[second] && mark === board[third]) {
       return mark;
+    }
+  }
+
+  return null;
+}
+
+function getRandomLegalMove(board: readonly BoardCell[]): number | null {
+  const legalMoves = board.reduce<number[]>((moves, cell, index) => {
+    if (cell === null) {
+      moves.push(index);
+    }
+
+    return moves;
+  }, []);
+
+  if (legalMoves.length === 0) {
+    return null;
+  }
+
+  return legalMoves[Math.floor(Math.random() * legalMoves.length)];
+}
+
+function getImmediateWinningMove(
+  board: readonly BoardCell[],
+  mark: PlayerMark
+): number | null {
+  for (const index of MOVE_ORDER) {
+    if (board[index] !== null) {
+      continue;
+    }
+
+    const nextBoard = [...board];
+    nextBoard[index] = mark;
+    if (getWinner(nextBoard) === mark) {
+      return index;
     }
   }
 
@@ -127,4 +164,39 @@ export function getBestAiMove(board: readonly BoardCell[]): number | null {
   }
 
   return bestMove;
+}
+
+export function getAiMove(
+  board: readonly BoardCell[],
+  difficulty: AiDifficulty
+): number | null {
+  if (board.length !== 9) {
+    throw new RangeError('A Tic-Tac-Toe board must contain 9 cells.');
+  }
+
+  if (getWinner(board) || board.every((cell) => cell !== null)) {
+    return null;
+  }
+
+  if (difficulty === 'easy') {
+    return getRandomLegalMove(board);
+  }
+
+  if (difficulty === 'medium') {
+    const winningMove = getImmediateWinningMove(board, AI_MARK);
+    if (winningMove !== null) {
+      return winningMove;
+    }
+
+    const blockingMove = getImmediateWinningMove(board, HUMAN_MARK);
+    if (blockingMove !== null) {
+      return blockingMove;
+    }
+
+    if (Math.random() < 0.35) {
+      return getRandomLegalMove(board);
+    }
+  }
+
+  return getBestAiMove(board);
 }

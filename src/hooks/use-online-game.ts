@@ -606,7 +606,16 @@ export function useOnlineGame() {
   const playMove = useCallback(
     async (index: number) => {
       const credentials = credentialsRef.current;
+      const currentGame = gameRef.current;
       if (!credentials || connection !== 'connected' || isBusy) {
+        return;
+      }
+      if (
+        !currentGame ||
+        currentGame.status !== 'playing' ||
+        currentGame.currentPlayer !== credentials.myMark ||
+        currentGame.board[index] !== null
+      ) {
         return;
       }
 
@@ -655,7 +664,7 @@ export function useOnlineGame() {
   const leaveRoom = useCallback(async () => {
     const credentials = credentialsRef.current;
     if (!credentials || connection !== 'connected' || isBusy) {
-      return;
+      return false;
     }
 
     setIsBusy(true);
@@ -675,8 +684,10 @@ export function useOnlineGame() {
           )}`
         );
       }
+      return true;
     } catch (error) {
       setErrorMessage(errorText(error, 'Unable to leave the room.'));
+      return false;
     } finally {
       setIsBusy(false);
     }

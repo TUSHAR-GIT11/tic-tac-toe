@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Animated,
-  ImageBackground,
   Pressable,
   ScrollView,
   Text,
@@ -10,9 +9,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { RotateCcw } from 'lucide-react-native';
+import { HomeThemeBackground } from '@/components/ui/home-theme-background';
+import { ArcadeTheme } from '@/constants/theme';
 import { BackButton } from '@/components/ui/back-button';
 import { TicTacToeBoard } from '@/components/game/tic-tac-toe-board';
 import { CelebrationCard } from '@/components/game/celebration-card';
+import { ExitMatchConfirmationCard } from '@/components/game/exit-match-confirmation-card';
+import { useWinAnimationDelay } from '@/hooks/use-win-animation-delay';
 import type {
   BoardCell,
   PlayerMark,
@@ -47,10 +50,17 @@ function createEmptyBoard(): BoardCell[] {
 export default function LocalGameScreen() {
   const router = useRouter();
   const [board, setBoard] = useState<BoardCell[]>(createEmptyBoard);
+  const [gameNumber, setGameNumber] = useState(0);
   const [currentPlayer, setCurrentPlayer] = useState<PlayerMark>('X');
+  const [isExitConfirmationVisible, setIsExitConfirmationVisible] =
+    useState(false);
   const [turnPulse] = useState(() => new Animated.Value(0));
   const winner = getWinner(board);
   const isDraw = !winner && board.every((cell) => cell !== null);
+  const isWinAnimationComplete = useWinAnimationDelay(
+    winner,
+    `${gameNumber}:${board.join('')}`
+  );
   const isXActive = winner === 'X' || (!winner && !isDraw && currentPlayer === 'X');
   const isOActive = winner === 'O' || (!winner && !isDraw && currentPlayer === 'O');
 
@@ -89,6 +99,7 @@ export default function LocalGameScreen() {
   };
 
   const resetGame = () => {
+    setGameNumber((number) => number + 1);
     setBoard(createEmptyBoard());
     setCurrentPlayer('X');
   };
@@ -100,43 +111,39 @@ export default function LocalGameScreen() {
       : `${currentPlayer}'s turn`;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#4A2C1C]" edges={['top', 'bottom']}>
-      <ImageBackground
-        source={require('../../../assets/images/login-wood-background.jpg')}
-        resizeMode="cover"
-        style={{ flex: 1 }}
-      >
-        <View
-          className="flex-1"
-          style={{ backgroundColor: 'rgba(37, 18, 8, 0.3)' }}
-        >
+    <SafeAreaView
+      className="flex-1"
+      edges={['top', 'bottom']}
+      style={{ backgroundColor: ArcadeTheme.backgroundDeep }}
+    >
+      <View className="flex-1 overflow-hidden" style={{ backgroundColor: ArcadeTheme.background }}>
+        <HomeThemeBackground />
+        <View className="flex-1">
           <ScrollView
             className="flex-1"
             contentContainerStyle={{ flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
           >
         <View className="relative w-full max-w-xl flex-1 self-center overflow-hidden px-5 py-5">
-          <View className="absolute -right-20 -top-24 h-64 w-64 rounded-full border-[35px] border-[#C98A55]/30" />
-          <View className="absolute -bottom-28 -left-20 h-64 w-64 rounded-full border-[35px] border-[#8B5030]/30" />
-
           <View className="mb-5 flex-row items-center justify-between">
             <BackButton
-              onPress={() => router.push('/home')}
+              onPress={() => setIsExitConfirmationVisible(true)}
               accessibilityLabel="Go to Home"
+              compact
             />
-            <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-[#4A2A18] bg-[#F3DEB2] shadow-md shadow-[#2A160D]">
+            <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-[#78613A] bg-[#211F1B] shadow-md shadow-black">
               <Text className="text-sm font-black">
-                <Text className="text-[#A23B27]">X</Text>
-                <Text className="text-[#5A7A43]">O</Text>
+                <Text className="text-[#F6D991]">X</Text>
+                <Text className="text-[#FFEBC2]">O</Text>
               </Text>
             </View>
           </View>
 
           <View className="mb-5 items-center">
-            <Text className="text-[30px] font-black tracking-tight text-[#FFF1CE]">
+            <Text className="text-[30px] font-black tracking-tight text-[#F5EBD8]">
               Pass & Play
             </Text>
-            <Text className="mt-1 text-sm font-medium text-[#DEC49A]">
+            <Text className="mt-1 text-sm font-medium text-[#BBAE95]">
               Take turns on the same device
             </Text>
           </View>
@@ -145,12 +152,12 @@ export default function LocalGameScreen() {
             <View
               className={`mr-3 flex-1 flex-row items-center rounded-2xl border-2 p-3 shadow-md shadow-[#2A160D] ${
                 isXActive
-                  ? 'border-[#A23B27] bg-[#FFF7DF]'
-                  : 'border-[#C79A61] bg-[#F3DEB2]'
+                  ? 'border-[#F6D991] bg-[#2D2922]'
+                  : 'border-[#78613A] bg-[#211F1B]/90'
               }`}
             >
               <Animated.View
-                className="mr-3 h-11 w-11 items-center justify-center rounded-xl border border-[#C79A61] bg-[#F2D7A3]"
+                className="mr-3 h-11 w-11 items-center justify-center rounded-xl border border-[#8F6C35] bg-[#29251C]"
                 style={{
                   transform: [
                     {
@@ -164,13 +171,13 @@ export default function LocalGameScreen() {
                   ],
                 }}
               >
-                <Text className="text-2xl font-black text-[#A23B27]">X</Text>
+                <Text className="text-2xl font-black text-[#F6D991]">X</Text>
               </Animated.View>
               <View className="flex-1">
-                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#8B6A49]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#CFA65A]">
                   Player 1
                 </Text>
-                <Text className="mt-0.5 text-xs font-semibold text-[#412718]">
+                <Text className="mt-0.5 text-xs font-semibold text-[#F5EBD8]">
                   {winner === 'X' ? 'Winner' : currentPlayer === 'X' && !isDraw ? 'Your turn' : 'X'}
                 </Text>
               </View>
@@ -178,12 +185,12 @@ export default function LocalGameScreen() {
             <View
               className={`flex-1 flex-row items-center rounded-2xl border-2 p-3 shadow-md shadow-[#2A160D] ${
                 isOActive
-                  ? 'border-[#5A7A43] bg-[#FFF7DF]'
-                  : 'border-[#C79A61] bg-[#F3DEB2]'
+                  ? 'border-[#F6D991] bg-[#2D2922]'
+                  : 'border-[#78613A] bg-[#211F1B]/90'
               }`}
             >
               <Animated.View
-                className="mr-3 h-11 w-11 items-center justify-center rounded-xl border border-[#C79A61] bg-[#E6EBCF]"
+                className="mr-3 h-11 w-11 items-center justify-center rounded-xl border border-[#8F6C35] bg-[#29251C]"
                 style={{
                   transform: [
                     {
@@ -197,13 +204,13 @@ export default function LocalGameScreen() {
                   ],
                 }}
               >
-                <Text className="text-2xl font-black text-[#5A7A43]">O</Text>
+                <Text className="text-2xl font-black text-[#FFEBC2]">O</Text>
               </Animated.View>
               <View className="flex-1">
-                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#8B6A49]">
+                <Text className="text-[10px] font-bold uppercase tracking-[1.4px] text-[#CFA65A]">
                   Player 2
                 </Text>
-                <Text className="mt-0.5 text-xs font-semibold text-[#412718]">
+                <Text className="mt-0.5 text-xs font-semibold text-[#F5EBD8]">
                   {winner === 'O' ? 'Winner' : currentPlayer === 'O' && !isDraw ? 'Your turn' : 'O'}
                 </Text>
               </View>
@@ -212,33 +219,21 @@ export default function LocalGameScreen() {
 
           <View
             className={`mb-4 flex-row items-center rounded-2xl border px-4 py-3 ${
-              winner === 'X'
-                ? 'border-[#A23B27] bg-[#F3D2C0]'
-                : winner === 'O'
-                  ? 'border-[#5A7A43] bg-[#E6EBCF]'
-                  : isDraw
-                    ? 'border-[#C79A61] bg-[#F3DEB2]'
-                    : currentPlayer === 'X'
-                      ? 'border-[#BE7B3F] bg-[#FFF7DF]'
-                      : 'border-[#77915B] bg-[#FFF7DF]'
+              winner || isDraw
+                ? 'border-[#CFA65A] bg-[#29251C]'
+                : 'border-[#78613A] bg-[#211F1B]/90'
             }`}
           >
             <View
-              className={`mr-3 h-10 w-10 items-center justify-center rounded-full ${
-                winner === 'O' || (!winner && !isDraw && currentPlayer === 'O')
-                  ? 'bg-[#E6EBCF]'
-                  : winner === 'X' || (!winner && !isDraw && currentPlayer === 'X')
-                    ? 'bg-[#F3D2C0]'
-                    : 'bg-[#E5C58D]'
-              }`}
+              className="mr-3 h-10 w-10 items-center justify-center rounded-full bg-[#29251C]"
             >
               <Text
                 className={`text-lg font-black ${
-                  winner === 'O' || (!winner && !isDraw && currentPlayer === 'O')
-                    ? 'text-[#5A7A43]'
-                    : winner === 'X' || (!winner && !isDraw && currentPlayer === 'X')
-                      ? 'text-[#A23B27]'
-                      : 'text-[#8B5030]'
+                  winner === 'O'
+                    ? 'text-[#FFEBC2]'
+                    : winner === 'X'
+                      ? 'text-[#F6D991]'
+                      : 'text-[#CFA65A]'
                 }`}
               >
                 {winner ?? (isDraw ? '–' : currentPlayer)}
@@ -247,16 +242,16 @@ export default function LocalGameScreen() {
             <View className="flex-1">
               <Text
                 className={`text-base font-extrabold ${
-                  winner === 'O' || (!winner && !isDraw && currentPlayer === 'O')
-                    ? 'text-[#486235]'
-                    : winner === 'X' || (!winner && !isDraw && currentPlayer === 'X')
-                      ? 'text-[#8A2F24]'
-                      : 'text-[#704827]'
+                  winner === 'O'
+                    ? 'text-[#FFEBC2]'
+                    : winner === 'X'
+                      ? 'text-[#F6D991]'
+                      : 'text-[#F5EBD8]'
                 }`}
               >
                 {statusText}
               </Text>
-              <Text className="mt-0.5 text-xs font-medium text-[#8B6A49]">
+              <Text className="mt-0.5 text-xs font-medium text-[#BBAE95]">
                 {winner || isDraw
                   ? 'Start a new round whenever you are ready.'
                   : 'Choose an empty square to place your mark.'}
@@ -264,38 +259,40 @@ export default function LocalGameScreen() {
             </View>
           </View>
 
-          <View className="mb-4 rounded-[30px] border-[3px] border-[#4A2A18] bg-[#9B5C32] p-3 shadow-xl shadow-[#2A160D]">
-            <View className="rounded-[24px] border-2 border-[#C98A55] bg-[#F3DEB2] p-2.5">
+          <View className="mb-4 rounded-[30px] border-[3px] border-[#78613A] bg-[#171817] p-3 shadow-xl shadow-black">
+            <View className="rounded-[24px] border-2 border-[#CFA65A] bg-[#211F1B] p-2.5">
               <TicTacToeBoard
                 board={board}
                 disabled={Boolean(winner) || isDraw}
                 onCellPress={handleCellPress}
-                appearance="wood"
+                appearance="arcade"
               />
             </View>
           </View>
 
-          <Pressable
-            onPress={resetGame}
-            accessibilityRole="button"
-            className="h-14 flex-row items-center justify-center rounded-2xl border-2 border-[#4A2A18] bg-[#8B5030] shadow-lg shadow-[#2A160D] active:bg-[#71401F]"
-          >
-            <Text className="text-base font-extrabold tracking-wide text-white">
-              {winner || isDraw ? 'Play Again' : 'Reset Game'}
-            </Text>
-            <RotateCcw
-              size={18}
-              color="#FFF1CE"
-              strokeWidth={2.5}
-              style={{ marginLeft: 12 }}
-            />
-          </Pressable>
+          {board.some((cell) => cell !== null) && (
+            <Pressable
+              onPress={resetGame}
+              accessibilityRole="button"
+              className="h-14 flex-row items-center justify-center rounded-2xl border-2 border-[#8F6426] bg-[#CFA65A] shadow-lg shadow-black active:bg-[#B98A3F]"
+            >
+              <Text className="text-base font-extrabold tracking-wide text-[#17140E]">
+                {winner || isDraw ? 'Play Again' : 'Reset Game'}
+              </Text>
+              <RotateCcw
+                size={18}
+                color="#17140E"
+                strokeWidth={2.5}
+                style={{ marginLeft: 12 }}
+              />
+            </Pressable>
+          )}
         </View>
           </ScrollView>
         </View>
-      </ImageBackground>
+      </View>
       <CelebrationCard
-        visible={Boolean(winner) || isDraw}
+        visible={(Boolean(winner) && isWinAnimationComplete) || isDraw}
         headline={isDraw ? "It's a Draw!" : winner ? `Player ${winner} wins!` : 'Match won!'}
         winnerLabel={isDraw ? 'Both players' : winner ? `Player ${winner}` : 'Player'}
         winnerMark={winner ?? 'X'}
@@ -311,6 +308,11 @@ export default function LocalGameScreen() {
           label: 'Back to Home',
           onPress: () => router.push('/home'),
         }}
+      />
+      <ExitMatchConfirmationCard
+        visible={isExitConfirmationVisible}
+        onResume={() => setIsExitConfirmationVisible(false)}
+        onExit={() => router.replace('/home')}
       />
     </SafeAreaView>
   );

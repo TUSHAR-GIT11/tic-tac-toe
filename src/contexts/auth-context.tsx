@@ -24,11 +24,18 @@ async function handleAuthCallback(url: string): Promise<void> {
   const hash = url.split('#')[1] ?? '';
   const params = new URLSearchParams(`${query}&${hash}`);
   const code = params.get('code');
+  const isEmailChange = params.get('type') === 'email_change';
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       throw error;
+    }
+    if (isEmailChange) {
+      const { error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) {
+        throw refreshError;
+      }
     }
     return;
   }
@@ -42,6 +49,12 @@ async function handleAuthCallback(url: string): Promise<void> {
     });
     if (error) {
       throw error;
+    }
+    if (isEmailChange) {
+      const { error: refreshError } = await supabase.auth.refreshSession();
+      if (refreshError) {
+        throw refreshError;
+      }
     }
   }
 }

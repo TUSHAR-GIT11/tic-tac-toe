@@ -23,9 +23,17 @@ function AuthNavigationGuard() {
 
     const isAuthRoute = pathname.startsWith('/auth/');
     const isPasswordReset = pathname === '/auth/reset-password';
+    const isSignupRoute = pathname === '/auth/signup';
+    const isWelcomeRoute = pathname === '/auth/welcome';
     if (!session && !isAuthRoute) {
       router.replace('/auth/login');
-    } else if (session && isAuthRoute && !isPasswordReset) {
+    } else if (
+      session &&
+      isAuthRoute &&
+      !isPasswordReset &&
+      !isSignupRoute &&
+      !isWelcomeRoute
+    ) {
       router.replace('/home');
     }
   }, [isLoading, pathname, router, session]);

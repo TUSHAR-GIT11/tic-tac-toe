@@ -22,6 +22,19 @@ export const Colors = {
   },
 } as const;
 
+export const ArcadeTheme = {
+  background: '#1B1811',
+  backgroundDeep: '#130F0A',
+  surface: '#211F1B',
+  surfaceRaised: '#2D2922',
+  border: '#78613A',
+  gold: '#CFA65A',
+  goldBright: '#F6D991',
+  goldPale: '#F5EBD8',
+  goldMuted: '#BBAE95',
+  goldDark: '#8F6426',
+} as const;
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({

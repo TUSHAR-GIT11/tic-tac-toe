@@ -1,5 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Pressable,
+  Text,
+  View,
+  type ViewStyle,
+} from 'react-native';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 
 export type PlayerMark = 'X' | 'O';
 export type BoardCell = PlayerMark | null;
@@ -15,11 +22,29 @@ const WINNING_LINES: readonly (readonly [number, number, number])[] = [
   [2, 4, 6],
 ];
 
+type WinningLinePresentation = {
+  left: string;
+  top: string;
+  width: string;
+  rotation: string;
+};
+
+const WINNING_LINE_PRESENTATIONS: Record<string, WinningLinePresentation> = {
+  '0,1,2': { left: '12%', top: '16.67%', width: '76%', rotation: '0deg' },
+  '3,4,5': { left: '12%', top: '50%', width: '76%', rotation: '0deg' },
+  '6,7,8': { left: '12%', top: '83.33%', width: '76%', rotation: '0deg' },
+  '0,3,6': { left: '-21.33%', top: '50%', width: '76%', rotation: '90deg' },
+  '1,4,7': { left: '12%', top: '50%', width: '76%', rotation: '90deg' },
+  '2,5,8': { left: '45.33%', top: '50%', width: '76%', rotation: '90deg' },
+  '0,4,8': { left: '3%', top: '50%', width: '94%', rotation: '45deg' },
+  '2,4,6': { left: '3%', top: '50%', width: '94%', rotation: '-45deg' },
+};
+
 type TicTacToeBoardProps = {
   board: BoardCell[];
   disabled: boolean;
   onCellPress: (index: number) => void;
-  appearance?: 'default' | 'arena' | 'wood';
+  appearance?: 'default' | 'arena' | 'wood' | 'arcade';
 };
 
 function AnimatedBoardMark({
@@ -28,7 +53,7 @@ function AnimatedBoardMark({
   winning,
 }: {
   mark: BoardCell;
-  appearance: 'default' | 'arena' | 'wood';
+  appearance: 'default' | 'arena' | 'wood' | 'arcade';
   winning: boolean;
 }) {
   const [scale] = useState(() => new Animated.Value(1));
@@ -85,6 +110,12 @@ function AnimatedBoardMark({
         : mark === 'O'
           ? 'text-[#5A7A43]'
           : 'text-transparent'
+      : appearance === 'arcade'
+        ? mark === 'X'
+          ? 'text-[#F6D991]'
+          : mark === 'O'
+            ? 'text-[#FFEBC2]'
+            : 'text-transparent'
       : mark === 'X'
         ? appearance === 'arena'
           ? 'text-cyan-500'
@@ -126,7 +157,7 @@ function AnimatedBoardMark({
   );
 }
 
-function getWinningLine(board: BoardCell[]): readonly number[] {
+export function getWinningLine(board: BoardCell[]): readonly number[] {
   for (const [first, second, third] of WINNING_LINES) {
     const mark = board[first];
     if (mark && mark === board[second] && mark === board[third]) {
@@ -137,20 +168,176 @@ function getWinningLine(board: BoardCell[]): readonly number[] {
   return [];
 }
 
+function getWinningLinePresentation(
+  winningLine: readonly number[]
+): WinningLinePresentation | null {
+  return WINNING_LINE_PRESENTATIONS[winningLine.join(',')] ?? null;
+}
+
+function getCellStyle(
+  appearance: 'default' | 'arena' | 'wood' | 'arcade',
+  isWinningCell: boolean
+): ViewStyle {
+  const baseStyle: ViewStyle = {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  };
+
+  if (appearance === 'wood') {
+    return {
+      ...baseStyle,
+      borderRadius: 18,
+      borderWidth: 2,
+      borderColor: isWinningCell ? '#A23B27' : '#BE7B3F',
+      backgroundColor: isWinningCell ? '#FFE2A3' : '#FFF1CE',
+      shadowColor: '#C79A61',
+      shadowOpacity: isWinningCell ? 0.25 : 0.12,
+      shadowRadius: isWinningCell ? 4 : 2,
+      shadowOffset: { width: 0, height: isWinningCell ? 4 : 1 },
+      elevation: isWinningCell ? 4 : 1,
+    };
+  }
+
+  if (appearance === 'arcade') {
+    return {
+      ...baseStyle,
+      borderRadius: 18,
+      borderWidth: isWinningCell ? 2 : 1,
+      borderColor: isWinningCell ? '#F6D991' : '#78613A',
+      backgroundColor: isWinningCell ? '#40341E' : '#181711',
+      ...(isWinningCell
+        ? {
+            shadowColor: '#CFA65A',
+            shadowOpacity: 0.4,
+            shadowRadius: 8,
+            elevation: 8,
+          }
+        : {}),
+    };
+  }
+
+  if (appearance === 'arena') {
+    return {
+      ...baseStyle,
+      borderRadius: 22,
+      borderWidth: isWinningCell ? 2 : 1,
+      borderColor: isWinningCell ? '#F59E0B' : '#FFFFFF',
+      backgroundColor: isWinningCell ? '#FEF3C7' : '#FFFFFF',
+      shadowColor: isWinningCell ? '#FDE68A' : '#DDD6FE',
+      shadowOpacity: isWinningCell ? 0.5 : 0.7,
+      shadowRadius: isWinningCell ? 8 : 4,
+      shadowOffset: { width: 0, height: isWinningCell ? 4 : 2 },
+      elevation: isWinningCell ? 8 : 4,
+    };
+  }
+
+  return {
+    ...baseStyle,
+    borderRadius: 16,
+    borderWidth: isWinningCell ? 2 : 1,
+    borderColor: isWinningCell ? '#FBBF24' : '#1E293B',
+    backgroundColor: isWinningCell ? '#451A03' : '#0D1321',
+  };
+}
+
 export function TicTacToeBoard({
   board,
   disabled,
   onCellPress,
   appearance = 'default',
 }: TicTacToeBoardProps) {
+  const movePlayer = useAudioPlayer(require('../../../assets/sounds/xo.wav'));
+  const previousBoard = useRef<BoardCell[] | null>(null);
+  const localMoveSound = useRef<{ index: number; at: number } | null>(null);
+  const [pressedCell, setPressedCell] = useState<number | null>(null);
+  const [winLineProgress] = useState(() => new Animated.Value(0));
   const winningLine = getWinningLine(board);
+  const winningLineKey = winningLine.join(',');
+  const winningLinePresentation = getWinningLinePresentation(winningLine);
+  const winningMark = winningLine.length > 0 ? board[winningLine[0]] : null;
+  const playMoveSound = useCallback(() => {
+    if (movePlayer.currentTime === 0) {
+      movePlayer.play();
+      return;
+    }
+
+    void movePlayer
+      .seekTo(0)
+      .then(() => movePlayer.play())
+      .catch(() => movePlayer.play());
+  }, [movePlayer]);
+
+  useEffect(() => {
+    void setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const previous = previousBoard.current;
+    previousBoard.current = [...board];
+
+    if (!previous) return;
+
+    const addedMoveIndex = board.findIndex(
+      (mark, index) => mark !== null && previous[index] === null
+    );
+    if (addedMoveIndex !== -1) {
+      const playedFromTap =
+        localMoveSound.current?.index === addedMoveIndex &&
+        Date.now() - localMoveSound.current.at < 3000;
+      localMoveSound.current = null;
+      if (!playedFromTap) {
+        playMoveSound();
+      }
+    }
+  }, [board, movePlayer, playMoveSound]);
+
+  useEffect(() => {
+    if (!winningLineKey) {
+      winLineProgress.setValue(0);
+      return;
+    }
+
+    const animation = Animated.timing(winLineProgress, {
+      toValue: 1,
+      duration: 450,
+      useNativeDriver: true,
+    });
+    animation.start();
+
+    return () => animation.stop();
+  }, [winLineProgress, winningLineKey]);
 
   return (
     <View
-      className={`aspect-square w-full max-w-[360px] self-center ${
+      className={`relative aspect-square w-full max-w-[360px] self-center ${
         appearance === 'default' ? 'gap-3' : 'gap-2.5'
       }`}
     >
+      {winningLinePresentation && winningMark && (
+        <View className="absolute inset-0" pointerEvents="none">
+          <Animated.View
+            style={{
+              position: 'absolute',
+              left: winningLinePresentation.left,
+              top: winningLinePresentation.top,
+              width: winningLinePresentation.width,
+              height: 4,
+              marginTop: -2,
+              borderRadius: 2,
+              backgroundColor: winningMark === 'X' ? '#F6D991' : '#FFEBC2',
+              shadowColor: winningMark === 'X' ? '#F6D991' : '#FFEBC2',
+              shadowOpacity: 0.9,
+              shadowRadius: 9,
+              elevation: 6,
+              transform: [
+                { rotate: winningLinePresentation.rotation },
+                { scaleX: winLineProgress },
+              ],
+            }}
+          />
+        </View>
+      )}
       {Array.from({ length: 3 }, (_, row) => (
         <View
           key={row}
@@ -162,29 +349,38 @@ export function TicTacToeBoard({
             const index = row * 3 + column;
             const mark = board[index] ?? null;
             const isWinningCell = winningLine.includes(index);
+            const cellStyle = getCellStyle(appearance, isWinningCell);
+            const pressedBackgroundColor =
+              appearance === 'wood'
+                ? '#F2D7A3'
+                : appearance === 'arcade'
+                  ? '#2D2619'
+                  : appearance === 'arena'
+                    ? '#F5F3FF'
+                    : '#1E293B';
 
             return (
               <Pressable
                 key={index}
-                onPress={() => onCellPress(index)}
+                onPress={() => {
+                  if (!disabled && mark === null) {
+                    localMoveSound.current = { index, at: Date.now() };
+                    playMoveSound();
+                  }
+                  onCellPress(index);
+                }}
                 disabled={disabled || mark !== null}
                 accessibilityRole="button"
                 accessibilityLabel={`Row ${row + 1}, column ${column + 1}${
                   mark ? `, ${mark}` : ', empty'
                 }`}
-                className={`flex-1 items-center justify-center ${
-                  appearance === 'wood'
-                    ? isWinningCell
-                      ? 'rounded-[18px] border-2 border-[#A23B27] bg-[#FFE2A3] shadow-md shadow-[#C79A61]'
-                      : 'rounded-[18px] border-2 border-[#BE7B3F] bg-[#FFF1CE] shadow-sm shadow-[#C79A61] active:bg-[#F2D7A3]'
-                    : appearance === 'arena'
-                      ? isWinningCell
-                        ? 'rounded-[22px] border-2 border-amber-500 bg-amber-100 shadow-lg shadow-amber-200'
-                        : 'rounded-[22px] border border-white bg-white shadow-md shadow-violet-200/70 active:bg-violet-50'
-                      : isWinningCell
-                        ? 'rounded-2xl border-2 border-amber-400 bg-amber-950'
-                        : 'rounded-2xl border border-slate-800 bg-[#0D1321] active:bg-slate-800'
-                }`}
+                onPressIn={() => setPressedCell(index)}
+                onPressOut={() => setPressedCell(null)}
+                style={
+                  pressedCell === index && !disabled
+                    ? { ...cellStyle, backgroundColor: pressedBackgroundColor }
+                    : cellStyle
+                }
               >
                 <AnimatedBoardMark
                   mark={mark}

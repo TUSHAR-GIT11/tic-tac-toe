@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  ImageBackground,
   Pressable,
   ScrollView,
   Text,
@@ -10,6 +9,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import { BackButton } from '@/components/ui/back-button';
+import { HomeThemeBackground } from '@/components/ui/home-theme-background';
+import { ArcadeTheme } from '@/constants/theme';
 import {
   getGameHistory,
   type GameHistoryItem,
@@ -31,20 +32,20 @@ const resultStyles: Record<
 > = {
   win: {
     label: 'Win',
-    foreground: '#587340',
-    background: '#E6EBCF',
+    foreground: '#17140E',
+    background: '#CFA65A',
     marker: 'W',
   },
   loss: {
     label: 'Loss',
-    foreground: '#A23B27',
-    background: '#F3D2C0',
+    foreground: '#F3D2C0',
+    background: '#5B3023',
     marker: 'L',
   },
   draw: {
     label: 'Draw',
-    foreground: '#8B6A49',
-    background: '#F2D7A3',
+    foreground: '#302516',
+    background: '#FFEBC2',
     marker: 'D',
   },
 };
@@ -65,14 +66,14 @@ function FilterChip({ label, selected, onPress }: FilterChipProps) {
         marginRight: 8,
         borderRadius: 999,
         borderWidth: selected ? 0 : 1,
-        borderColor: '#C79A61',
+        borderColor: '#78613A',
         paddingHorizontal: 16,
         paddingVertical: 10,
-        backgroundColor: selected ? '#704027' : '#FFF7DF',
+        backgroundColor: selected ? '#CFA65A' : '#211F1B',
         ...(selected
           ? {
               elevation: 3,
-              shadowColor: '#2A160D',
+              shadowColor: '#000000',
               shadowOffset: { width: 0, height: 2 },
               shadowOpacity: 0.22,
               shadowRadius: 4,
@@ -82,7 +83,7 @@ function FilterChip({ label, selected, onPress }: FilterChipProps) {
     >
       <Text
         style={{
-          color: selected ? '#FFF1CE' : '#704827',
+          color: selected ? '#17140E' : '#BBAE95',
           fontSize: 14,
           fontWeight: '700',
         }}
@@ -107,22 +108,22 @@ function MatchCard({ match }: { match: GameHistoryItem }) {
   });
 
   return (
-    <View className="mb-3 rounded-[22px] border-2 border-[#4A2A18] bg-[#F3DEB2] p-4 shadow-lg shadow-[#2A160D]">
+    <View className="mb-3 rounded-[22px] border border-[#78613A] bg-[#211F1B]/95 p-4 shadow-lg shadow-black">
       <View className="flex-row items-center">
-        <View className="mr-3 h-12 w-12 flex-row items-center justify-center rounded-[15px] border border-[#C79A61] bg-[#FFF7DF]">
-          <Text className="text-[17px] font-black text-[#A23B27]">X</Text>
-          <Text className="ml-[-2px] mt-2 text-[15px] font-black text-[#5A7A43]">
+        <View className="mr-3 h-12 w-12 flex-row items-center justify-center rounded-[15px] border border-[#8F6C35] bg-[#29251C]">
+          <Text className="text-[17px] font-black text-[#F6D991]">X</Text>
+          <Text className="ml-[-2px] mt-2 text-[15px] font-black text-[#FFEBC2]">
             O
           </Text>
         </View>
         <View className="flex-1">
           <Text
             numberOfLines={1}
-            className="text-base font-extrabold text-[#412718]"
+            className="text-base font-extrabold text-[#F5EBD8]"
           >
             {match.opponent}
           </Text>
-          <Text className="mt-1 text-xs font-medium text-[#8B6A49]">
+          <Text className="mt-1 text-xs font-medium text-[#BBAE95]">
             {match.mode}
           </Text>
         </View>
@@ -138,13 +139,13 @@ function MatchCard({ match }: { match: GameHistoryItem }) {
           </Text>
         </View>
       </View>
-      <View className="mt-4 flex-row items-center border-t border-[#C79A61]/70 pt-3">
-        <Text className="text-xs font-medium text-[#8B6A49]">
+      <View className="mt-4 flex-row items-center border-t border-[#78613A]/70 pt-3">
+        <Text className="text-xs font-medium text-[#BBAE95]">
           {dateLabel}
         </Text>
-        <View className="mx-2 h-1 w-1 rounded-full bg-[#A87943]" />
-        <Text className="text-xs font-medium text-[#8B6A49]">{timeLabel}</Text>
-        <View className="ml-auto h-7 w-7 items-center justify-center rounded-full bg-[#FFF7DF]">
+        <View className="mx-2 h-1 w-1 rounded-full bg-[#CFA65A]" />
+        <Text className="text-xs font-medium text-[#BBAE95]">{timeLabel}</Text>
+        <View className="ml-auto h-7 w-7 items-center justify-center rounded-full bg-[#29251C]">
           <Text
             className="text-xs font-black"
             style={{ color: resultStyle.foreground }}
@@ -159,38 +160,38 @@ function MatchCard({ match }: { match: GameHistoryItem }) {
 
 function EmptyHistory() {
   return (
-    <View className="mt-5 items-center rounded-[28px] border-2 border-[#4A2A18] bg-[#F3DEB2] px-6 py-9 shadow-xl shadow-[#2A160D]">
-      <View className="mb-5 h-24 w-24 items-center justify-center rounded-[28px] border border-[#C79A61] bg-[#FFF7DF]">
-        <View className="h-[54px] w-[54px] overflow-hidden rounded-2xl border-2 border-[#C79A61] bg-[#F3DEB2]">
-          <View className="flex-1 flex-row border-b border-[#C79A61]">
-            <View className="flex-1 items-center justify-center border-r border-[#C79A61]">
-              <Text className="text-base font-black text-[#A23B27]">X</Text>
+    <View className="mt-5 items-center rounded-[28px] border border-[#78613A] bg-[#211F1B]/95 px-6 py-9 shadow-xl shadow-black">
+      <View className="mb-5 h-24 w-24 items-center justify-center rounded-[28px] border border-[#78613A] bg-[#29251C]">
+        <View className="h-[54px] w-[54px] overflow-hidden rounded-2xl border-2 border-[#78613A] bg-[#211F1B]">
+          <View className="flex-1 flex-row border-b border-[#78613A]">
+            <View className="flex-1 items-center justify-center border-r border-[#78613A]">
+              <Text className="text-base font-black text-[#F6D991]">X</Text>
             </View>
             <View className="flex-1 items-center justify-center">
-              <Text className="text-base font-black text-[#5A7A43]">O</Text>
+              <Text className="text-base font-black text-[#FFEBC2]">O</Text>
             </View>
           </View>
           <View className="flex-1 flex-row">
-            <View className="flex-1 items-center justify-center border-r border-[#C79A61]">
-              <Text className="text-base font-black text-[#A23B27]">X</Text>
+            <View className="flex-1 items-center justify-center border-r border-[#78613A]">
+              <Text className="text-base font-black text-[#F6D991]">X</Text>
             </View>
             <View className="flex-1" />
           </View>
         </View>
       </View>
-      <Text className="text-xl font-black tracking-tight text-[#412718]">
+      <Text className="text-xl font-black tracking-tight text-[#F5EBD8]">
         No games played yet
       </Text>
-      <Text className="mt-2 max-w-[260px] text-center text-sm leading-5 text-[#8B6A49]">
+      <Text className="mt-2 max-w-[260px] text-center text-sm leading-5 text-[#BBAE95]">
         Your match results will show up here after your first game. Ready to
         make your move?
       </Text>
       <Link href="/home" asChild>
         <Pressable
           accessibilityRole="button"
-          className="mt-6 rounded-full border border-[#4A2A18] bg-[#8B5030] px-6 py-3 shadow-md shadow-[#2A160D] active:bg-[#704027]"
+          className="mt-6 rounded-full border border-[#8F6426] bg-[#CFA65A] px-6 py-3 shadow-md shadow-black active:bg-[#B98A3F]"
         >
-          <Text className="text-sm font-extrabold text-[#FFF1CE]">Play a game</Text>
+          <Text className="text-sm font-extrabold text-[#17140E]">Play a game</Text>
         </Pressable>
       </Link>
     </View>
@@ -199,9 +200,9 @@ function EmptyHistory() {
 
 function LoadingHistory() {
   return (
-    <View className="mt-5 items-center rounded-[28px] border-2 border-[#4A2A18] bg-[#F3DEB2] px-6 py-9 shadow-xl shadow-[#2A160D]">
-      <ActivityIndicator size="large" color="#8B5030" />
-      <Text className="mt-4 text-sm font-semibold text-[#8B6A49]">
+    <View className="mt-5 items-center rounded-[28px] border border-[#78613A] bg-[#211F1B]/95 px-6 py-9 shadow-xl shadow-black">
+      <ActivityIndicator size="large" color="#F6D991" />
+      <Text className="mt-4 text-sm font-semibold text-[#BBAE95]">
         Loading your matches...
       </Text>
     </View>
@@ -216,19 +217,19 @@ function HistoryError({
   onRetry: () => void;
 }) {
   return (
-    <View className="mt-5 items-center rounded-[28px] border-2 border-[#B77A65] bg-[#F3D2C0] px-6 py-9 shadow-xl shadow-[#2A160D]">
-      <Text className="text-center text-base font-extrabold text-[#8A2F24]">
+    <View className="mt-5 items-center rounded-[28px] border border-[#8A5E43] bg-[#2D2218] px-6 py-9 shadow-xl shadow-black">
+      <Text className="text-center text-base font-extrabold text-[#F3D2C0]">
         Could not load game history
       </Text>
-      <Text className="mt-2 text-center text-sm leading-5 text-[#8A2F24]">
+      <Text className="mt-2 text-center text-sm leading-5 text-[#D8B9A5]">
         {message}
       </Text>
       <Pressable
         onPress={onRetry}
         accessibilityRole="button"
-        className="mt-5 rounded-full border border-[#4A2A18] bg-[#8B5030] px-6 py-3 shadow-md shadow-[#2A160D] active:bg-[#704027]"
+        className="mt-5 rounded-full border border-[#8F6426] bg-[#CFA65A] px-6 py-3 shadow-md shadow-black active:bg-[#B98A3F]"
       >
-        <Text className="text-sm font-extrabold text-[#FFF1CE]">Try again</Text>
+        <Text className="text-sm font-extrabold text-[#17140E]">Try again</Text>
       </Pressable>
     </View>
   );
@@ -304,41 +305,40 @@ export default function GameHistoryScreen() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-[#4A2C1C]" edges={['top', 'bottom']}>
-      <ImageBackground
-        source={require('../../assets/images/login-wood-background.jpg')}
-        resizeMode="cover"
-        style={{ flex: 1 }}
+    <SafeAreaView
+      className="flex-1"
+      edges={['top', 'bottom']}
+      style={{ backgroundColor: ArcadeTheme.backgroundDeep }}
+    >
+      <View
+        className="flex-1 overflow-hidden"
+        style={{ backgroundColor: ArcadeTheme.background }}
       >
-        <View
-          className="flex-1"
-          style={{ backgroundColor: 'rgba(37, 18, 8, 0.34)' }}
-        >
+        <HomeThemeBackground />
+        <View className="flex-1">
           <ScrollView
             className="flex-1"
             contentContainerStyle={{ flexGrow: 1 }}
             showsVerticalScrollIndicator={false}
           >
             <View className="relative w-full max-w-xl flex-1 self-center overflow-hidden px-5 pb-8 pt-5">
-              <View className="absolute -right-24 -top-24 h-72 w-72 rounded-full border-[42px] border-[#6C422B]/40" />
-              <View className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full border-[36px] border-[#8B5030]/30" />
-
               <View className="mb-6 flex-row items-center">
                 <BackButton
                   onPress={() => router.back()}
                   accessibilityLabel="Go back"
+                  compact
                 />
                 <View className="ml-3 flex-1">
-                  <Text className="text-[24px] font-black tracking-[-0.5px] text-[#FFF1CE]">
+                  <Text className="text-[24px] font-black tracking-[-0.5px] text-[#F5EBD8]">
                     Game history
                   </Text>
-                  <Text className="mt-0.5 text-[12px] font-medium text-[#DEC49A]">
+                  <Text className="mt-0.5 text-[12px] font-medium text-[#BBAE95]">
                     Your matches, all in one place
                   </Text>
                 </View>
               </View>
 
-              <View className="mb-5 flex-row rounded-[20px] border-2 border-[#4A2A18] bg-[#F3DEB2] p-1.5 shadow-md shadow-[#2A160D]">
+              <View className="mb-5 flex-row rounded-[20px] border border-[#78613A] bg-[#211F1B]/95 p-1.5 shadow-md shadow-black">
                 {filters.map((filter) => (
                   <FilterChip
                     key={filter.value}
@@ -350,10 +350,10 @@ export default function GameHistoryScreen() {
               </View>
 
               <View className="mb-3 flex-row items-center justify-between px-1">
-                <Text className="text-[16px] font-extrabold text-[#FFF1CE]">
+                <Text className="text-[16px] font-extrabold text-[#F5EBD8]">
                   Recent matches
                 </Text>
-                <Text className="text-[11px] font-semibold text-[#DEC49A]">
+                <Text className="text-[11px] font-semibold text-[#BBAE95]">
                   {isLoading
                     ? 'Loading'
                     : `${visibleMatches.length} ${
@@ -379,7 +379,7 @@ export default function GameHistoryScreen() {
             </View>
           </ScrollView>
         </View>
-      </ImageBackground>
+      </View>
     </SafeAreaView>
   );
 }

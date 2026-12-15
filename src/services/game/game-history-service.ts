@@ -6,6 +6,7 @@ export type GameHistoryItem = {
   id: string;
   opponent: string;
   mode: string;
+  gameMode: string;
   result: MatchResult;
   playedAt: string;
 };

@@ -1,0 +1,4 @@
+[functions.delete-account]
+# This endpoint is invoked only by a signed-in user. Keep the gateway JWT
+# check enabled; the function also verifies the JWT and recent password AMR.
+verify_jwt = true
