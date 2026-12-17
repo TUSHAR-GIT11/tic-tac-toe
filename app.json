@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "XO Quest",
-    "slug": "tictactoe-app",
+    "slug": "xo-quest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",

@@ -521,8 +521,8 @@ export default function OnlineGameScreen() {
     }
     try {
       await Share.share({
-        message: `Join my Tic Tac Toe game with room code ${createdRoomCode}.`,
-        title: 'Join my Tic Tac Toe room',
+        message: `Join my XO Quest game with room code ${createdRoomCode}.`,
+        title: 'Join my XO Quest room',
       });
       setRoomCodeActionError(null);
     } catch (error) {

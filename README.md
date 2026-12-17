@@ -1,4 +1,4 @@
-# XO Arena
+# XO Quest
 
 ## Supabase authentication setup
 

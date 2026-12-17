@@ -2,10 +2,8 @@ import { Alert, Share, Text, View } from 'react-native';
 import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { ChevronRight, Share2 } from 'lucide-react-native';
 
-const legacyShareMessage =
-  '🎮 I’m playing Tic Tac Showdown!\n\nThink you can beat me? Challenge me in Tic-Tac-Toe!';
-
-const shareMessage = legacyShareMessage.replace('Tic Tac Showdown', 'XO Quest');
+const shareMessage =
+  '🎮 I’m playing XO Quest!\n\nThink you can beat me? Challenge me in XO Quest!';
 
 export function ShareGameButton() {
   const handleShare = async () => {
