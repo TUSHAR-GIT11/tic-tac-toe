@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "tictactoe-app",
+    "name": "XO Quest",
     "slug": "tictactoe-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,6 +11,14 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "app.xoquest",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
