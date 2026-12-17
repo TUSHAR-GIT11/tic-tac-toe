@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
 import Svg, {
   Defs,
   Ellipse,
@@ -10,9 +10,11 @@ import Svg, {
 } from 'react-native-svg';
 
 export function HomeThemeBackground() {
+  const { width } = useWindowDimensions();
+
   return (
     <Svg
-      width="100%"
+      width={width}
       height="100%"
       viewBox="0 0 390 844"
       preserveAspectRatio="none"
