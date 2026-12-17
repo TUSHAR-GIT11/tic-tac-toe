@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Animated,
   Image,
-  Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Coins, Gift, Plus, Settings, Trophy } from 'lucide-react-native';

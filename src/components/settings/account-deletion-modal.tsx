@@ -2,12 +2,12 @@ import { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
-  Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { ArrowLeft, CheckCircle2, X } from 'lucide-react-native';
 import { ArcadeTheme } from '@/constants/theme';
 import { deleteCurrentAccount, verifyCurrentPassword } from '@/services/api/auth-client';

@@ -7,11 +7,11 @@ import {
 import {
   ActivityIndicator,
   Image,
-  Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
@@ -30,7 +30,6 @@ import {
 import Svg, { Circle } from 'react-native-svg';
 import { BackButton } from '@/components/ui/back-button';
 import { HomeThemeBackground } from '@/components/ui/home-theme-background';
-import { ShareGameButton } from '@/components/ui/share-game-button';
 import { ArcadeTheme } from '@/constants/theme';
 import {
   getCurrentUserGameStats,
@@ -418,9 +417,7 @@ export default function ProfileScreen() {
             <Text className="text-[22px] font-black tracking-[-0.4px] text-[#F5EBD8]">
               My Profile
             </Text>
-            <View className="w-[84px] flex-row items-center justify-end">
-              <ShareGameButton />
-            </View>
+            <View className="w-[84px]" />
           </View>
 
           <View className="h-[144px] items-center pt-1">
@@ -606,34 +603,27 @@ export default function ProfileScreen() {
             <Pressable
               key="coin-wallet"
               accessibilityRole="button"
-              accessibilityLabel="Open wallet activity"
+              accessibilityLabel={`My Wallet, ${walletBalance?.toLocaleString() ?? '—'} Coins. Open wallet activity`}
               onPress={() => router.push('/wallet-activity')}
-              className="relative mb-3 overflow-hidden rounded-[24px] border border-[#8F6C35] bg-[#211F1B]/95 px-4 py-4 shadow-md shadow-black active:bg-[#2D2922]"
+              className="mb-3 min-h-[68px] flex-row items-center rounded-[24px] border border-[#8F6C35] bg-[#211F1B]/95 px-4 py-3 active:bg-[#2D2922]"
             >
-              <View className="absolute -right-8 -top-9 h-28 w-28 rounded-full border-[12px] border-[#CFA65A]/15" />
+              <Coins size={16} color="#F6D991" strokeWidth={2.2} />
+              <Text className="ml-2 flex-1 text-[16px] font-extrabold text-[#F5EBD8]">
+                My Wallet
+              </Text>
               <View className="flex-row items-center">
-                <View className="flex-1">
-                  <Text className="text-[10px] font-extrabold uppercase tracking-[1.6px] text-[#CFA65A]">
-                    My Wallet
+                {walletStatus === 'loading' ? (
+                  <ActivityIndicator size="small" color="#F6D991" />
+                ) : (
+                  <Text
+                    className="text-[16px] font-extrabold text-[#F6D991]"
+                    accessibilityLabel={`${walletBalance ?? 0} coins`}
+                  >
+                    {walletBalance?.toLocaleString() ?? '—'} Coins
                   </Text>
-                  <View className="mt-1 flex-row items-baseline">
-                    {walletStatus === 'loading' ? (
-                      <ActivityIndicator size="small" color="#F6D991" />
-                    ) : (
-                      <Text
-                        className="text-[30px] font-black leading-9 text-[#F5EBD8]"
-                        accessibilityLabel={`${walletBalance ?? 0} coins`}
-                      >
-                        {walletBalance?.toLocaleString() ?? '—'}
-                      </Text>
-                    )}
-                    <Text className="ml-2 text-[13px] font-bold text-[#F6D991]">
-                      Coins
-                    </Text>
-                  </View>
-                </View>
-                <ChevronRight size={21} color="#F6D991" />
+                )}
               </View>
+              <ChevronRight size={21} color="#F6D991" />
             </Pressable>
             {walletStatus === 'error' && (
               <View className="mb-3 flex-row items-center justify-between rounded-xl border border-[#8A5E43] bg-[#2D2218] px-3 py-2">

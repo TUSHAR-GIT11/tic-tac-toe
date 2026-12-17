@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  Pressable,
   ScrollView,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Check, LockKeyhole, Mail, UserRound } from 'lucide-react-native';

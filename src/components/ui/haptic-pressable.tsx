@@ -6,16 +6,20 @@ import {
 } from 'react-native';
 import { haptics } from '@/utils/haptics';
 
+type HapticPressableProps = PressableProps & {
+  hapticOnPress?: boolean;
+};
+
 export const HapticPressable = forwardRef<
   ComponentRef<typeof Pressable>,
-  PressableProps
->(function HapticPressable({ onPress, ...props }, ref) {
+  HapticPressableProps
+>(function HapticPressable({ hapticOnPress = true, onPress, ...props }, ref) {
   const handlePress = useCallback(
     (event: GestureResponderEvent) => {
-      void haptics.buttonTap();
+      if (hapticOnPress) void haptics.buttonTap();
       onPress?.(event);
     },
-    [onPress]
+    [hapticOnPress, onPress]
   );
 
   return <Pressable {...props} ref={ref} onPress={handlePress} />;

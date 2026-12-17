@@ -1117,6 +1117,16 @@ export default function OnlineGameScreen() {
         winnerLabel={game?.status === 'draw' ? 'Both players' : winnerLabel}
         winnerMark={winningMark}
         isDraw={game?.status === 'draw'}
+        result={
+          game?.status === 'draw'
+            ? 'draw'
+            : game?.status === 'won'
+              ? game.winner === game.myMark
+                ? 'win'
+                : 'loss'
+              : undefined
+        }
+        resultKey={rewardKey}
         coinsAwarded={currentOnlineReward?.breakdown?.baseReward}
         isCoinRewardLoading={
           rewardKey !== null && currentOnlineReward === null

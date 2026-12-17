@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -6,6 +6,8 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useAudioPlayer } from 'expo-audio';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { Coins, Handshake, Sparkles, Trophy } from 'lucide-react-native';
 import type { PlayerMark } from '@/components/game/tic-tac-toe-board';
@@ -16,6 +18,8 @@ type CelebrationCardProps = {
   winnerLabel: string;
   winnerMark: PlayerMark;
   isDraw?: boolean;
+  result?: 'win' | 'loss' | 'draw';
+  resultKey?: string | null;
   message: string;
   coinsAwarded?: number;
   isCoinRewardLoading?: boolean;
@@ -35,6 +39,8 @@ export function CelebrationCard({
   winnerLabel,
   winnerMark,
   isDraw = false,
+  result,
+  resultKey,
   message,
   coinsAwarded,
   isCoinRewardLoading = false,
@@ -46,6 +52,41 @@ export function CelebrationCard({
 }: CelebrationCardProps) {
   const [opacity] = useState(() => new Animated.Value(0));
   const [scale] = useState(() => new Animated.Value(0.88));
+  const victoryPlayer = useAudioPlayer(require('../../../assets/sounds/victory.mp3'));
+  const failPlayer = useAudioPlayer(require('../../../assets/sounds/fail.mp3'));
+  const drawPlayer = useAudioPlayer(require('../../../assets/sounds/draw.mp3'));
+  const lastSoundKey = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!visible || !result || !resultKey) return;
+
+    const soundKey = `${resultKey}:${result}`;
+    if (lastSoundKey.current === soundKey) return;
+    lastSoundKey.current = soundKey;
+    let isCurrent = true;
+    const player =
+      result === 'win'
+        ? victoryPlayer
+        : result === 'loss'
+          ? failPlayer
+          : drawPlayer;
+
+    void AsyncStorage.getItem('@tictactoe/sound-enabled')
+      .then(async (storedValue) => {
+        if (!isCurrent || storedValue === 'false') return;
+        try {
+          await player.seekTo(0);
+          if (isCurrent) player.play();
+        } catch {
+          if (isCurrent) player.play();
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [drawPlayer, failPlayer, result, resultKey, victoryPlayer, visible]);
 
   useEffect(() => {
     if (!visible) {

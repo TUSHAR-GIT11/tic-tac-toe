@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Animated, Modal, Pressable, Text, View } from 'react-native';
+import { Animated, Modal, Text, View } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { Gift, Sparkles } from 'lucide-react-native';
 import { MysteryGiftIllustration } from '@/components/wallet/mystery-gift-illustration';
 

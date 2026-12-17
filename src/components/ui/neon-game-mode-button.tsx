@@ -1,5 +1,6 @@
 import { Bot, Globe, UsersRound } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import Svg, { Path, Polygon } from 'react-native-svg';
 
 type NeonGameModeButtonProps = {

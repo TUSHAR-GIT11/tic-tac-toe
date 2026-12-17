@@ -3,12 +3,12 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  Pressable,
   ScrollView,
   Switch,
   Text,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
@@ -21,6 +21,7 @@ import { signOut } from '@/services/api/auth-client';
 import { AccountDataButton } from '@/components/settings/delete-account-button';
 import { AccountDeletionModal } from '@/components/settings/account-deletion-modal';
 import { setHapticsEnabled } from '@/utils/haptics';
+import { ShareGameButton } from '@/components/ui/share-game-button';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -172,6 +173,8 @@ export default function SettingsScreen() {
                 v{appVersion}
               </Text>
             </Pressable>
+
+            <ShareGameButton />
 
             <AccountDataButton
               onPress={() => setIsAccountDeletionVisible(true)}

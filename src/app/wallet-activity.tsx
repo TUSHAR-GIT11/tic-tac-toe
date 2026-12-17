@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import { HapticPressable as Pressable } from '@/components/ui/haptic-pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Coins } from 'lucide-react-native';
 import { BackButton } from '@/components/ui/back-button';
 import { HomeThemeBackground } from '@/components/ui/home-theme-background';
 import { ArcadeTheme } from '@/constants/theme';
@@ -97,11 +98,12 @@ export default function WalletActivityScreen() {
                 </View>
               </View>
 
-              <View className="mb-5 rounded-[22px] border border-[#8F6C35] bg-[#211F1B]/95 px-4 py-4">
-                <Text className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-[#CFA65A]">
+              <View className="mb-5 min-h-[68px] flex-row items-center rounded-[24px] border border-[#8F6C35] bg-[#211F1B]/95 px-4 py-3">
+                <Coins size={16} color="#F6D991" strokeWidth={2.2} />
+                <Text className="ml-2 flex-1 text-[16px] font-extrabold text-[#F5EBD8]">
                   My Wallet
                 </Text>
-                <Text className="mt-1 text-[28px] font-black leading-8 text-[#F5EBD8]">
+                <Text className="text-[16px] font-extrabold text-[#F6D991]">
                   {walletBalance?.toLocaleString() ?? '—'}
                   <Text className="text-[14px] font-bold text-[#F6D991]"> Coins</Text>
                 </Text>
