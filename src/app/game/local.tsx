@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Animated,
+  Image,
   ScrollView,
   Text,
   View,
@@ -138,12 +139,13 @@ export default function LocalGameScreen() {
               accessibilityLabel="Go to Home"
               compact
             />
-            <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-[#78613A] bg-[#211F1B] shadow-md shadow-black">
-              <Text className="text-sm font-black">
-                <Text className="text-[#F6D991]">X</Text>
-                <Text className="text-[#FFEBC2]">O</Text>
-              </Text>
-            </View>
+            <Image
+              source={require('../../../assets/images/xo-icon.png')}
+              className="h-10 w-10"
+              style={{ transform: [{ scale: 1.8 }] }}
+              resizeMode="contain"
+              accessibilityLabel="XO Quest"
+            />
           </View>
 
           <View className="mb-5 items-center">

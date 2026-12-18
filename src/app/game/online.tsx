@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
+  Image,
   Platform,
   ScrollView,
   Share,
@@ -575,7 +576,8 @@ export default function OnlineGameScreen() {
               accessibilityLabel="Go to Home"
               compact
             />
-            {game ? (
+            <View className="flex-row items-center gap-4">
+              {game && (
               <View
                 key="online-connection-status"
                 className="flex-row items-center rounded-full border border-[#78613A] bg-[#211F1B]/90 px-3 py-2 shadow-sm shadow-black"
@@ -589,9 +591,15 @@ export default function OnlineGameScreen() {
                   {isConnected ? 'Online' : 'Connecting'}
                 </Text>
               </View>
-            ) : (
-              <View key="lobby-header-spacer" className="h-9 w-9" />
-            )}
+              )}
+              <Image
+                source={require('../../../assets/images/xo-icon.png')}
+                className="h-10 w-10"
+                style={{ transform: [{ scale: 1.8 }] }}
+                resizeMode="contain"
+                accessibilityLabel="XO Quest"
+              />
+            </View>
           </View>
 
           {!game && (

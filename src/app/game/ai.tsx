@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   ScrollView,
   Text,
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react-native';
 import { HomeThemeBackground } from '@/components/ui/home-theme-background';
 import { ArcadeTheme } from '@/constants/theme';
+import { AiRobotIllustration } from '@/components/game/ai-robot-illustration';
 import { BackButton } from '@/components/ui/back-button';
 import { TicTacToeBoard } from '@/components/game/tic-tac-toe-board';
 import { CelebrationCard } from '@/components/game/celebration-card';
@@ -478,25 +480,20 @@ export default function AiGameScreen() {
               accessibilityLabel="Go to Home"
               compact
             />
-            <View className="h-10 w-10 items-center justify-center rounded-xl border-2 border-[#78613A] bg-[#211F1B] shadow-md shadow-black">
-              <Text className="text-sm font-black">
-                <Text className="text-[#F6D991]">X</Text>
-                <Text className="text-[#FFEBC2]">O</Text>
-              </Text>
-            </View>
+            <Image
+              source={require('../../../assets/images/xo-icon.png')}
+              className="h-10 w-10"
+              style={{ transform: [{ scale: 1.8 }] }}
+              resizeMode="contain"
+              accessibilityLabel="XO Quest"
+            />
           </View>
 
           {!isGameStarted ? (
             <View className="flex-1 justify-center pb-8">
               <View className="mb-7 items-center">
-                <View className="mb-4 h-[76px] w-[76px] items-center justify-center rounded-[26px] border-2 border-[#CFA65A] bg-[#211F1B] shadow-lg shadow-black">
-                  <View className="h-12 w-12 items-center justify-center rounded-2xl border-2 border-[#8F6C35] bg-[#29251C]">
-                    <View className="flex-row">
-                      <View className="mr-2 h-2 w-2 rounded-full bg-[#F6D991]" />
-                      <View className="h-2 w-2 rounded-full bg-[#F6D991]" />
-                    </View>
-                    <View className="mt-1.5 h-1 w-5 rounded-full bg-[#CFA65A]" />
-                  </View>
+                <View className="mb-4 h-[150px] w-[150px]">
+                  <AiRobotIllustration />
                 </View>
                 <Text className="text-center text-[30px] font-black tracking-tight text-[#F5EBD8]">
                   Choose your challenge

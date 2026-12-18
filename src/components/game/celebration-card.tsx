@@ -158,7 +158,7 @@ export function CelebrationCard({
               {isDraw ? (
                 <Handshake size={38} color="#CFA65A" strokeWidth={2.2} />
               ) : (
-                <Text className="text-[42px] font-black">{winnerMark}</Text>
+                <Text className="text-[42px] font-black text-white">{winnerMark}</Text>
               )}
             </View>
 

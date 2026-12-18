@@ -353,23 +353,12 @@ export default function HomeDashboardScreen() {
               </View>
             </Animated.View>
 
-            <View className="absolute left-0 top-[20px] z-10 w-[53%]">
-              <Text className="text-[21px] font-black leading-[23px] tracking-[-0.6px] text-[#F5EBD8]">
-                XO <Text className="text-[#F6D991]">QUEST</Text>
-              </Text>
-              <Text className="mt-2 text-[10px] font-medium leading-4 text-[#C6B895]">
-                Watch the winning line take shape.
-              </Text>
-              <Animated.View
-                className="mt-2 self-start flex-row items-center rounded-full border border-[#CFA65A]/50 bg-[#CFA65A]/10 px-2 py-1"
-                style={{ opacity: winningLine }}
-              >
-                <View className="mr-1.5 h-1.5 w-1.5 rounded-full bg-[#F6D991]" />
-                <Text className="text-[8px] font-extrabold uppercase tracking-[1px] text-[#F6D991]">
-                  Diagonal win
-                </Text>
-              </Animated.View>
-            </View>
+            <Image
+              source={require('../../assets/images/xo-quest-logo.png')}
+              className="absolute left-0 top-[10px] z-10 h-[125px] w-[53%]"
+              resizeMode="contain"
+              accessibilityLabel="XO Quest logo"
+            />
           </View>
 
           <View className="mb-3 flex-row items-end justify-between">
