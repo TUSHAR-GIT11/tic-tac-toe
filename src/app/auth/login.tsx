@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -130,7 +130,6 @@ function ArcadeBoard() {
 }
 
 export default function LoginScreen() {
-  const submitRef = useRef<ComponentRef<typeof View>>(null);
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -199,7 +198,6 @@ export default function LoginScreen() {
       >
         <HomeThemeBackground />
           <KeyboardScrollView
-            revealRef={submitRef}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 24 }}
           >
@@ -378,7 +376,6 @@ export default function LoginScreen() {
               )}
 
               <Pressable
-                ref={submitRef}
                 onPress={() => {
                   if (isPasswordStep) {
                     void handleLogin();

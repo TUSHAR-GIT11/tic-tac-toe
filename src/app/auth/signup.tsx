@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -160,7 +160,6 @@ function AnimatedSignupMark({
 }
 
 export default function SignupScreen() {
-  const submitRef = useRef<ComponentRef<typeof View>>(null);
   const router = useRouter();
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -220,7 +219,6 @@ export default function SignupScreen() {
       >
         <HomeThemeBackground />
         <KeyboardScrollView
-          revealRef={submitRef}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
         >
@@ -308,7 +306,6 @@ export default function SignupScreen() {
                 )}
 
                 <Pressable
-                  ref={submitRef}
                   onPress={() => void handleSignUp()}
                   disabled={isLoading}
                   accessibilityRole="button"
