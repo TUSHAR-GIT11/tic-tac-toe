@@ -1,22 +1,29 @@
 {
   "expo": {
-    "name": "tictactoe-app",
-    "slug": "tictactoe-app",
+    "name": "XO Quest",
+    "slug": "xo-quest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "tictactoeapp",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#000000",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png"
     },
     "android": {
+      "package": "app.xoquest",
+      "versionCode": 1,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -29,7 +36,10 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#24150D"
+          "backgroundColor": "#000000",
+          "image": "./assets/images/xo-quest-logo.png",
+          "imageWidth": 260,
+          "resizeMode": "contain"
         }
       ],
       "expo-secure-store",

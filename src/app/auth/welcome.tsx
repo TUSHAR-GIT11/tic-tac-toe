@@ -179,7 +179,7 @@ export default function SignupWelcomeScreen() {
             </Animated.View>
 
             <Text className="text-center text-[24px] font-black text-[#FFF0C8]">
-              Tic Tac Toe Quest
+              XO Quest
             </Text>
             <Text className="mt-2 text-center text-[14px] font-semibold leading-5 text-[#E3E9E8]">
               Here’s a special welcome gift to kickstart your journey!

@@ -1,50 +1,39 @@
-import { useEffect, useState } from 'react';
-import { Animated, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import { useAuth } from '@/contexts/auth-context';
-import { HomeThemeBackground } from '@/components/ui/home-theme-background';
-import { ArcadeTheme } from '@/constants/theme';
 
 const SPLASH_DURATION_MS = 1800;
 const BOARD_MARKS = ['X', null, 'O', 'X', 'O', null, 'X', null, null];
 
-export default function SplashScreen() {
+export default function SplashScreenRoute() {
   const router = useRouter();
   const { session, isLoading, authError } = useAuth();
-  const [boardMotion] = useState(() => new Animated.Value(0));
+  const [videoStarted, setVideoStarted] = useState(false);
+  const [videoFinished, setVideoFinished] = useState(false);
+
+  const startVideo = useCallback(() => {
+    SplashScreen.hide();
+    setVideoStarted(true);
+  }, []);
 
   useEffect(() => {
-    if (isLoading) {
+    if (!videoStarted) {
       return;
     }
 
-    const timeout = setTimeout(() => {
-      router.replace(session ? '/home' : '/auth/signup');
-    }, SPLASH_DURATION_MS);
-
+    const timeout = setTimeout(() => setVideoFinished(true), SPLASH_VIDEO_DURATION_MS);
     return () => clearTimeout(timeout);
-  }, [isLoading, router, session]);
+  }, [videoStarted]);
 
   useEffect(() => {
-    const animation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(boardMotion, {
-          toValue: 1,
-          duration: 1250,
-          useNativeDriver: true,
-        }),
-        Animated.timing(boardMotion, {
-          toValue: 0,
-          duration: 1250,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-
-    animation.start();
-    return () => animation.stop();
-  }, [boardMotion]);
+    if (videoFinished && !isLoading) {
+      router.replace(session ? '/home' : '/auth/signup');
+    }
+  }, [isLoading, router, session, videoFinished]);
 
   return (
     <SafeAreaView
@@ -226,33 +215,11 @@ export default function SplashScreen() {
             Your next winning move starts here.
           </Text>
 
-          {authError && (
-            <Text
-              className="mt-3 text-center text-xs"
-              style={{ color: ArcadeTheme.goldBright }}
-            >
-              {authError}
-            </Text>
-          )}
-
-          <View className="mt-7 flex-row items-center">
-            <View
-              className="h-px w-8"
-              style={{ backgroundColor: ArcadeTheme.gold, opacity: 0.7 }}
-            />
-            <Text
-              className="mx-3 text-[9px] font-extrabold uppercase tracking-[2px]"
-              style={{ color: ArcadeTheme.goldBright }}
-            >
-              Make your move
-            </Text>
-            <View
-              className="h-px w-8"
-              style={{ backgroundColor: ArcadeTheme.gold, opacity: 0.7 }}
-            />
-          </View>
-        </View>
-      </View>
-    </SafeAreaView>
+      {authError && (
+        <Text className="absolute bottom-12 px-6 text-center text-xs text-[#FFE2A3]">
+          {authError}
+        </Text>
+      )}
+    </View>
   );
 }

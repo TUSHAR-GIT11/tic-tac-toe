@@ -156,7 +156,7 @@ export default function SettingsScreen() {
               onPress={() =>
                 Alert.alert(
                   'About',
-                  `${Constants.expoConfig?.name ?? 'Tic Tac Toe'}\nv${appVersion}`
+                  `${Constants.expoConfig?.name ?? 'XO Quest'}\nv${appVersion}`
                 )
               }
               accessibilityRole="button"

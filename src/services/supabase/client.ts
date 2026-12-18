@@ -12,6 +12,10 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// Expo Router evaluates the web bundle in Node at build time (web.output "server"),
+// where `window`/localStorage do not exist. Keep the session in memory there.
+const isServerRender = Platform.OS === 'web' && typeof window === 'undefined';
+
 const sessionStorage =
   Platform.OS === 'web'
     ? AsyncStorage
@@ -23,10 +27,10 @@ const sessionStorage =
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
-    autoRefreshToken: true,
-    detectSessionInUrl: Platform.OS === 'web',
+    autoRefreshToken: !isServerRender,
+    detectSessionInUrl: Platform.OS === 'web' && !isServerRender,
     flowType: 'pkce',
-    persistSession: true,
-    storage: sessionStorage,
+    persistSession: !isServerRender,
+    storage: isServerRender ? undefined : sessionStorage,
   },
 });
